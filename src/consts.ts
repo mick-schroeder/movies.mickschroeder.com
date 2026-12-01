@@ -13,3 +13,6 @@ export const LIST_SIZE = 25
 
 /** The first year with rankings: Steven Lu's archive starts Dec 2019. */
 export const FIRST_YEAR = 2019
+
+/** This site's first own night; earlier nights are Steven Lu's lists. */
+export const FIRST_OWN_NIGHT = new Date("2026-11-24T00:00:00Z")

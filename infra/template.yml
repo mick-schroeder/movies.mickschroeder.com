@@ -24,6 +24,12 @@ Parameters:
     Description: >-
       Leave empty to create the GitHub OIDC provider. If your account already has
       one for token.actions.githubusercontent.com, put its ARN here (only one is allowed per account).
+  WebAclArn:
+    Type: String
+    Default: ''
+    Description: >-
+      Web ACL attached to the distribution. A distribution on a CloudFront pricing plan must
+      keep the one the plan created; put its ARN here. Leave empty for none.
   BudgetEmail:
     Type: String
     Default: ''
@@ -36,6 +42,7 @@ Parameters:
 Conditions:
   CreateOidcProvider: !Equals [!Ref ExistingOidcProviderArn, '']
   CreateBudget: !Not [!Equals [!Ref BudgetEmail, '']]
+  HasWebAcl: !Not [!Equals [!Ref WebAclArn, '']]
 
 Resources:
   Bucket:
@@ -103,7 +110,7 @@ Resources:
           - !Ref DomainName
         HttpVersion: http2and3
         IPV6Enabled: true
-        PriceClass: PriceClass_100
+        WebACLId: !If [HasWebAcl, !Ref WebAclArn, !Ref AWS::NoValue]
         ViewerCertificate:
           AcmCertificateArn: !Ref Certificate
           SslSupportMethod: sni-only
@@ -122,8 +129,9 @@ Resources:
           Compress: true
           # Managed-CachingOptimized
           CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
-          # Managed-SimpleCORS: Access-Control-Allow-Origin: * so other apps can fetch the JSON
-          ResponseHeadersPolicyId: 60669652-455b-4ae9-85a4-c4c02393f86c
+          # Managed-CORS-and-SecurityHeadersPolicy: Access-Control-Allow-Origin: * so other
+          # apps can fetch the JSON, plus HSTS, nosniff, X-Frame-Options and Referrer-Policy
+          ResponseHeadersPolicyId: e61eb60c-9c35-4d20-a928-2b84e02af89c
 
   DnsRecordA:
     Type: AWS::Route53::RecordSet

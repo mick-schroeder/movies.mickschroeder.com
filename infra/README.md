@@ -48,6 +48,14 @@ aws cloudformation deploy \
 
 Add `ExistingOidcProviderArn=<ARN>` to the overrides if step 1 found one.
 
+Later deploys keep the earlier parameter values, so they don't need the overrides. If the
+distribution is on a CloudFront pricing plan (set in the console), the plan attaches a web
+ACL that must stay. Pass it once as `WebAclArn`, or the update fails:
+
+```bash
+aws cloudfront get-distribution-config --id <DISTRIBUTION_ID> --query DistributionConfig.WebACLId --output text
+```
+
 ## 3. Connect GitHub
 
 Print the outputs:
