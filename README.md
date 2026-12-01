@@ -128,13 +128,6 @@ Response headers (security, caching, CORS for the JSON) are in
 deployment. To try the built site locally on Cloudflare's runtime:
 `pnpm build && pnpm exec wrangler dev`.
 
-### Moving off AWS (once)
-
-After the first deploy above, delete the `movies-mickschroeder-com` CloudFormation
-stack (S3 bucket, CloudFront distribution, certificate, Route 53 records, GitHub role),
-emptying the bucket first, and the `AWS_ROLE_ARN`, `AWS_BUCKET` and
-`CLOUDFRONT_DISTRIBUTION_ID` variables in GitHub.
-
 ## Develop
 
 Requires Node.js 24 and pnpm (`corepack enable`).
