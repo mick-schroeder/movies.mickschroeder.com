@@ -4,5 +4,4 @@ dist/
 public/best-pictures.json
 public/best-pictures-*.json
 CHANGELOG.md
-infra/
 .claude/

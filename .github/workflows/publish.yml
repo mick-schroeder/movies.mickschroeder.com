@@ -1,6 +1,6 @@
 name: publish
 
-# Builds the lists and publishes them to S3 + CloudFront.
+# Builds the lists and the site, and deploys them to Cloudflare Workers.
 # Runs nightly, or by hand from the Actions tab ("Run workflow").
 on:
   schedule:
@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write # sign in to AWS with OIDC, no stored AWS keys
 
 concurrency:
   group: publish
@@ -53,25 +52,12 @@ jobs:
       - name: Build site
         run: pnpm build
 
-      - uses: aws-actions/configure-aws-credentials@v5
-        with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: us-east-1
-
-      # No --delete: earlier nights' best-pictures-YYYYMMDD.json files stay in the bucket.
-      # Astro's hashed assets never change, so they cache for a year.
-      - name: Upload to S3
-        run: |
-          aws s3 sync dist/_astro/ "s3://${{ vars.AWS_BUCKET }}/_astro/" --cache-control "public, max-age=31536000, immutable" --no-progress
-          aws s3 sync dist/ "s3://${{ vars.AWS_BUCKET }}/" --exclude "_astro/*" --cache-control "public, max-age=3600" --no-progress
-
-      - name: Refresh CloudFront cache
-        run: |
-          id=$(aws cloudfront create-invalidation \
-            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" \
-            --paths "/*" --query Invalidation.Id --output text)
-          aws cloudfront wait invalidation-completed \
-            --distribution-id "${{ vars.CLOUDFRONT_DISTRIBUTION_ID }}" --id "$id"
+      # Uploads dist/ as a new version (wrangler.jsonc); it goes live all at once.
+      - name: Deploy to Cloudflare
+        run: pnpm exec wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Check the live site matches this build
         run: |

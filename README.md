@@ -46,12 +46,11 @@ Every night from Dec 2, 2019, until this site started ranking its own is backfil
 
 The site keeps its own working data under `data/`. It isn't a contract and may change; use the files above instead.
 
-| File                        | Contents                                                                                                                                                                   |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `data/rankings.json`        | Every night's TMDB ids, best first, oldest night first; Steven Lu's nights have `"source": "stevenlu"`                                                                     |
-| `data/movies.json`          | Every movie that has been in the standings, by TMDB id: title, IMDb id, poster, release date, genres, runtime, trailer                                                     |
-| `data/scores.json`          | Each movie's standing score after the latest night, which tomorrow's ranking starts from; a movie that left the pool keeps its last                                        |
-| `data/archive/YYYY-MM.json` | A backup of all three as `{ rankings, catalog, scores }` from the month's last night, e.g. `data/archive/2026-11.json`. Restore by splitting one back into the three files |
+| File                 | Contents                                                                                                                            |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `data/rankings.json` | Every night's TMDB ids, best first, oldest night first; Steven Lu's nights have `"source": "stevenlu"`                              |
+| `data/movies.json`   | Every movie that has been in the standings, by TMDB id: title, IMDb id, poster, release date, genres, runtime, trailer              |
+| `data/scores.json`   | Each movie's standing score after the latest night, which tomorrow's ranking starts from; a movie that left the pool keeps its last |
 
 ## How it works
 
@@ -61,7 +60,6 @@ The repo is one Astro + shadcn site with the data pipeline as a build step:
 pipeline/   nightly data: TMDB + MDBList + AI scoring -> public/best-pictures*.json, public/data/
 src/        the site (Astro pages, React islands, shadcn components)
 public/     static files copied as-is (llms.txt, robots.txt, and the latest data once built)
-infra/      AWS stack: S3 + CloudFront + GitHub OIDC role
 ```
 
 1. `pnpm build:data` ([`pipeline/build.ts`](pipeline/build.ts)) does the work:
@@ -72,13 +70,13 @@ infra/      AWS stack: S3 + CloudFront + GitHub OIDC role
    - Rank - Each movie's standing score becomes 25% tonight's score and 75% last night's
      standing (`SMOOTHING` in `pipeline/config.ts`); a new movie starts at its first score. The top 25
      are tonight's standings.
-   - Write - Checks everything, then writes `best-pictures.json`, tonight's `best-pictures-YYYYMMDD.json`, every `best-pictures-YYYY.json` and `data/` to `public/`.
+   - Write - Checks everything, then writes `best-pictures.json`, every night's `best-pictures-YYYYMMDD.json`, every `best-pictures-YYYY.json` and `data/` to `public/`.
 2. `pnpm build` builds the site into `dist/`: the current standings (`/`), a page for each year (`/year/{year}/`) and one listing them (`/year/`), an about page with the JSON feeds (`/about/`), and a page for
    every movie that has been in the standings (`/title/{tmdb_id}-{title}/`): its year as a short joyplot of the movies that joined around it, its own ridge in bold
    and its release, first, best and latest nights pinned on it, plus links to TMDB, IMDb, Letterboxd, MDBList, Rotten Tomatoes, Metacritic and Trakt.
    Without `public/best-pictures.json` (local dev, CI) it uses the live file instead.
-3. The `publish` GitHub Actions workflow runs both nightly, uploads `dist/` to S3
-   and refreshes CloudFront. If any check fails, nothing is uploaded and the
+3. The `publish` GitHub Actions workflow runs both nightly and deploys `dist/` to
+   Cloudflare. If any check fails, nothing is deployed and the
    previous day's files stay live. If `data/` can't be downloaded the
    build fails rather than start over. For the very first run, start the
    workflow by hand with **new_history** checked (locally: `pnpm build:data --new-history`).
@@ -97,7 +95,45 @@ infra/      AWS stack: S3 + CloudFront + GitHub OIDC role
      `POST https://api.themoviedb.org/4/auth/access_token` with `{"request_token": "..."}`.
 5. The ranking instructions are in [`pipeline/prompts/rank-movies.md`](pipeline/prompts/rank-movies.md).
 
-AWS setup is in [`infra/README.md`](infra/README.md).
+## Deploy
+
+The site is static files on [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/)
+(free plan), set up in [`wrangler.jsonc`](wrangler.jsonc) and deployed by the
+`publish` workflow with `wrangler deploy`. Each deploy replaces every file, which is why
+the build writes every night's dated list. Cloudflare keeps earlier versions; roll back
+a bad night with `pnpm exec wrangler rollback`. One-time setup:
+
+1. `mickschroeder.com`'s DNS is on Cloudflare. Delete the `movies` DNS records there
+   (they point at the old CloudFront distribution), or the first deploy can't attach
+   the custom domain.
+2. Create an API token from the **Edit Cloudflare Workers** template.
+3. In the GitHub repo under **Settings → Secrets and variables → Actions**, add:
+
+   | Kind                | Name                    | Value                                       |
+   | ------------------- | ----------------------- | ------------------------------------------- |
+   | Secret              | `CLOUDFLARE_API_TOKEN`  | the token from step 2                       |
+   | Secret              | `CLOUDFLARE_ACCOUNT_ID` | your Cloudflare account id                  |
+   | Secret              | `TMDB_KEY`              | your TMDB API key                           |
+   | Secret              | `MDBLIST_KEY`           | your MDBList API key                        |
+   | Secret              | `ANTHROPIC_API_KEY`     | your Anthropic API key                      |
+   | Secret              | `TMDB_LIST_TOKEN`       | TMDB v4 user access token, for `sync:lists` |
+   | Variable (optional) | `ANTHROPIC_MODEL`       | defaults to `claude-haiku-5-5`              |
+
+4. Run the **publish** workflow from the Actions tab. The first deploy creates the
+   Worker and attaches `movies.mickschroeder.com`. Check
+   `https://movies.mickschroeder.com/best-pictures.json`.
+
+Response headers (security, caching, CORS for the JSON) are in
+[`public/_headers`](public/_headers). The free plan allows 20,000 files per
+deployment. To try the built site locally on Cloudflare's runtime:
+`pnpm build && pnpm exec wrangler dev`.
+
+### Moving off AWS (once)
+
+After the first deploy above, delete the `movies-mickschroeder-com` CloudFormation
+stack (S3 bucket, CloudFront distribution, certificate, Route 53 records, GitHub role),
+emptying the bucket first, and the `AWS_ROLE_ARN`, `AWS_BUCKET` and
+`CLOUDFRONT_DISTRIBUTION_ID` variables in GitHub.
 
 ## Develop
 

@@ -1,6 +1,6 @@
 // Writes tonight's data into ./public, where `astro build` publishes it:
 //   best-pictures.json            tonight's standings (Steven Lu's format)
-//   best-pictures-YYYYMMDD.json   the same list, kept under tonight's date
+//   best-pictures-YYYYMMDD.json   each night's list, rewritten nightly from data/rankings.json
 //   best-pictures-YYYY.json       each year's best movies, rewritten nightly (the year pages)
 //   data/*.json                   the rankings, movie details and scores carried to tomorrow
 //
@@ -10,8 +10,7 @@
 // Usage:
 //   pnpm build:data                  nightly build (needs TMDB, MDBList and Anthropic keys)
 //   pnpm build:data --new-history    start the data if the live site has none yet, backfilled
-//                                    from Steven Lu's nightly lists, with a dated file for
-//                                    each of his nights (first run only)
+//                                    from Steven Lu's nightly lists (first run only)
 import { mkdirSync, writeFileSync } from "node:fs"
 import config from "./config.ts"
 import * as data from "./lib/data.ts"
@@ -35,9 +34,8 @@ const { ranked, scores } = await rankMovies(movies, previous.scores)
 const updated = data.addNight(previous, today, ranked, scores)
 data.validate(updated)
 
-// Tonight's list, and on a backfill one for each of Steven Lu's nights
-const nights = backfilled ? updated.rankings : updated.rankings.slice(-1)
-const lists = nights.map((night) => ({
+// Every night's list: each deploy replaces all the files, so none are kept from before
+const lists = updated.rankings.map((night) => ({
   name: data.datedFilename(night.date),
   list: data.toList(night.ids, updated.catalog),
 }))
@@ -66,13 +64,10 @@ for (const { name, list } of years) {
 const write = (name: string, value: unknown) =>
   writeFileSync(new URL(name, OUTPUT_DIR), JSON.stringify(value))
 
-mkdirSync(new URL("data/archive/", OUTPUT_DIR), { recursive: true })
+mkdirSync(new URL("data/", OUTPUT_DIR), { recursive: true })
 write(data.FILES.rankings, updated.rankings)
 write(data.FILES.catalog, updated.catalog)
 write(data.FILES.scores, updated.scores)
-// A backup of all three that stops changing when the month ends. S3 keeps
-// overwritten files for only a week, so these are the history to restore from.
-write(data.archiveFilename(today), updated)
 for (const { name, list } of [...lists, ...years]) write(name, list)
 write("best-pictures.json", tonight)
 

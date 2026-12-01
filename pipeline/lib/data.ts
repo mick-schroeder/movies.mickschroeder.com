@@ -23,10 +23,6 @@ export const FILES = {
   scores: "data/scores.json",
 } as const
 
-/** The month's backup of all the data: data/archive/YYYY-MM.json. */
-export const archiveFilename = (date: string) =>
-  `data/archive/${date.slice(0, 7)}.json`
-
 /** A night's public list: best-pictures-YYYYMMDD.json, like Steven Lu's movies-YYYYMMDD.json. */
 export const datedFilename = (date: string) =>
   `best-pictures-${date.replaceAll("-", "")}.json`
@@ -35,8 +31,7 @@ async function download<T>(path: string): Promise<T | null> {
   const url = `${config.SITE_URL}/${path}`
   const resp = await fetch(url)
   if (resp.ok) return resp.json() as Promise<T>
-  // CloudFront answers 403 or 404 for a missing file
-  if ([403, 404].includes(resp.status)) return null
+  if (resp.status === 404) return null
   throw new Error(`${url} responded with ${resp.status}`)
 }
 
