@@ -2,7 +2,7 @@
 import BaseHead, {
   type Props as HeadProps,
 } from "@/components/site/base-head.astro"
-import SiteFooter from "@/components/site/site-footer.astro"
+import { SiteFooter } from "@/components/site/site-footer"
 import SiteHeader from "@/components/site/site-header.astro"
 import BrandIcon from "@/components/brand-icon.astro"
 import { siGithub, siMdblist, siThemoviedatabase } from "simple-icons"
@@ -77,7 +77,11 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
       </main>
     </div>
     <div class="px-4 sm:px-6">
-      <SiteFooter code={SITE.code}>
+      <SiteFooter
+        current={Astro.site?.origin}
+        code={SITE.code}
+        className="mt-16 text-sm"
+      >
         <div class="flex flex-col gap-2">
           <p class="flex items-center gap-2">
             <BrandIcon icon={siGithub} />
