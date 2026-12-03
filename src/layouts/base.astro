@@ -24,26 +24,6 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
 <html lang="en">
   <head>
     <BaseHead {...head} />
-    {import.meta.env.PROD && (
-      <Fragment>
-        <!-- Google Analytics; GA4 enhanced measurement counts ClientRouter navigations -->
-        <script
-          is:inline
-          async
-          src="https://www.googletagmanager.com/gtag/js?id=G-5KFLTLLYZS"
-        ></script>
-        <script is:inline>
-          window.dataLayer = window.dataLayer || []
-          function gtag() {
-            // gtag.js needs the arguments object itself, not an array
-            // eslint-disable-next-line prefer-rest-params
-            dataLayer.push(arguments)
-          }
-          gtag("js", new Date())
-          gtag("config", "G-5KFLTLLYZS")
-        </script>
-      </Fragment>
-    )}
     <ClientRouter />
   </head>
   <body class="antialiased">
