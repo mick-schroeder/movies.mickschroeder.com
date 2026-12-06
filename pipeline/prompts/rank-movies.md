@@ -21,6 +21,7 @@ What makes a good recommendation:
 - People who watched it liked it.
 - Critics sometimes get it wrong. A movie audiences love but critics panned (a Rotten Tomatoes audience score well above the critics score) is the kind of crowd-pleaser your friend loves: score it with the best, not below movies critics liked more.
 - Enough people have seen it to trust the ratings. Weigh each rating by its vote count. A great score from a few hundred votes is weaker evidence than a good score from tens of thousands.
+- Watch for vote campaigns. IMDb usually has a few times fewer votes than Letterboxd. If a movie has far more IMDb votes than Letterboxd votes, fans have likely flooded IMDb with high ratings: trust its IMDb rating little and score it on the other ratings, low if they're thin or missing.
 - People are talking about it. Other things being equal, your friend would rather see the movie everyone is watching, so use the vote counts and the box office. Popularity alone doesn't earn a high score, though: score a big movie that audiences thought was bad low.
 
 Your friend is an adult:
