@@ -16,7 +16,7 @@ const listed = (await getStandings()).map((movie) => ({
 ---
 
 <Standings
-  title={SITE.title}
+  title={`${SITE.title}: the best movies of the past 12 months, ranked`}
   description={SITE.description}
   choice="current"
   listed={listed}
