@@ -54,7 +54,12 @@ export function SiteFooter({
       className={`flex flex-col gap-4 border-t py-8 text-xs text-muted-foreground ${center ? "items-center text-center" : ""} ${className}`}
     >
       {children}
-      <SiteNetwork current={current} home={home} label={labels.network} />
+      <SiteNetwork
+        current={current}
+        home={home}
+        label={labels.network}
+        center={center}
+      />
       <p
         className={`flex flex-wrap items-center gap-x-4 gap-y-1 ${center ? "justify-center" : ""}`}
       >
