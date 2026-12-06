@@ -8,16 +8,12 @@ interface Props {
 const { name, hideTitle = false } = Astro.props
 ---
 
-<header class="flex items-center justify-between gap-4 px-4 py-3 sm:px-6">
-  <a
-    href="/"
-    class:list={[
-      "font-heading text-lg font-bold tracking-tight",
-      hideTitle && "invisible",
-    ]}
-  >
-    {name}
-  </a>
+<header class="flex min-h-13 items-center gap-4 px-4 py-3 sm:px-6">
+  {!hideTitle && (
+    <a href="/" class="font-heading text-lg font-bold tracking-tight">
+      {name}
+    </a>
+  )}
   <!-- The site's own links, at the right -->
   <slot />
 </header>

@@ -2,6 +2,7 @@
 import BaseHead, {
   type Props as HeadProps,
 } from "@/components/site/base-head.astro"
+import { SiteBar } from "@/components/site/site-bar"
 import { SiteFooter } from "@/components/site/site-footer"
 import SiteHeader from "@/components/site/site-header.astro"
 import BrandIcon from "@/components/brand-icon.astro"
@@ -29,8 +30,9 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
   <body class="antialiased">
     <!-- App-like: the page fills one screen, with the footer below it -->
     <div class="flex min-h-svh flex-col">
+      <SiteBar current={Astro.site?.origin} />
       <SiteHeader name={SITE.name} hideTitle={hideTitle}>
-        <nav aria-label="Site">
+        <nav aria-label="Site" class="ml-auto whitespace-nowrap">
           <ul class="flex gap-4 text-sm text-muted-foreground">
             {[
               { name: "Current", href: "/" },
