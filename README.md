@@ -66,7 +66,7 @@ public/     static files copied as-is (llms.txt, robots.txt, and the latest data
    - History - Downloads `data/` (rankings, movie details, scores) from the live site.
    - Gather - Gets movies from TMDB first released in the last 365 days (re-releases of older movies are left out).
    - Enrich - Adds ratings from MDBList.
-   - Score - The AI scores every movie with at least 500 TMDB votes from 0 to 100.
+   - Score - The AI scores every movie with at least 500 TMDB votes or 15,000 IMDb votes from 0 to 100.
    - Rank - Each movie's standing score becomes 25% tonight's score and 75% last night's
      standing (`SMOOTHING` in `pipeline/config.ts`); a new movie starts at its first score. The top 25
      are tonight's standings.

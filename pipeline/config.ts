@@ -21,12 +21,15 @@ export default {
   // Rolling window: movies released (TMDB release date) in the last this many days
   DAYS_BACK: 365,
 
-  // TMDB search: only movies with at least this many votes and this average (0-10)
-  MIN_VOTES_ALL_LISTS: 250,
+  // TMDB search: only movies with at least this many votes and this average (0-10).
+  // Kept low: TMDB's counts lag far behind IMDb's for some movies.
+  MIN_VOTES_ALL_LISTS: 25,
   MIN_TMDB_RATING: 3,
-  // The AI only picks from movies with at least this many TMDB votes,
-  // so a movie joins the standings once it has traction
+  // The AI only picks from movies with at least this many TMDB votes or this many
+  // IMDb votes, so a movie joins the standings once it has traction on either.
+  // Either one, since each site's count runs stale or low for some movies.
   MIN_VOTES: 500,
+  MIN_IMDB_VOTES: 15000,
   // best-pictures.json: exactly this many movies
   LIST_SIZE,
   // How much tonight's AI score counts toward a movie's standing score (the rest is

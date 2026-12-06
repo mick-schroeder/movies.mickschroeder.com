@@ -1,3 +1,7 @@
+## 2026-12-06
+
+* A movie now joins the scoring with at least 500 TMDB votes **or** 15,000 IMDb votes (was TMDB only). TMDB's count lags far behind for some movies, like Wicker (132 TMDB votes, 15,000 on IMDb, 280,000 on Letterboxd). The TMDB search now starts at 25 votes (was 250) so those movies are found.
+
 ## 2026-11-24
 
 * Each night's standings are also published as `best-pictures-YYYYMMDD.json`, in the same format as `best-pictures.json`, like Steven Lu's dated `movies-YYYYMMDD.json`. Files go back to Dec 2, 2019 (his lists before this site ranked its own).

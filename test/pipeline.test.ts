@@ -7,6 +7,7 @@ import config from "../pipeline/config.ts"
 import {
   checkRatings,
   checkScores,
+  hasTraction,
   pickTop,
   standingScores,
 } from "../pipeline/rank.ts"
@@ -108,6 +109,16 @@ describe("data", () => {
 
 describe("standings", () => {
   const movies = (ids: number[]) => ids.map((id) => ({ id }))
+
+  it("scores a movie with enough TMDB or IMDb votes", () => {
+    const movie = (vote_count: number, imdb_votes: number | null) =>
+      ({ id: 1, title: "", vote_count, imdb_votes }) as Movie
+    assert.ok(hasTraction(movie(config.MIN_VOTES, null)))
+    assert.ok(hasTraction(movie(132, config.MIN_IMDB_VOTES)))
+    assert.ok(
+      !hasTraction(movie(config.MIN_VOTES - 1, config.MIN_IMDB_VOTES - 1))
+    )
+  })
 
   it("blends tonight into the standing score", () => {
     // SMOOTHING 0.25: 0.25 * 100 + 0.75 * 60 = 70

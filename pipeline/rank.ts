@@ -96,26 +96,31 @@ const promptData = (movie: Movie) =>
     ])
   ) as { id: number }
 
+// Only score movies enough people have rated, so the ratings have settled
+export const hasTraction = (movie: Movie) =>
+  (movie.vote_count ?? 0) >= config.MIN_VOTES ||
+  (movie.imdb_votes ?? 0) >= config.MIN_IMDB_VOTES
+
 // Tonight's standings. `previousScores` is last night's { [tmdb_id]: standing score }.
 // Returns LIST_SIZE full movie objects, best first, and every eligible movie's standing score.
 export async function rankMovies(
   allMovies: Movie[],
   previousScores: Scores = {}
 ) {
-  // Only score movies enough people have rated, so the ratings have settled.
   // best-pictures.json requires an imdb_id (consumers match on it), so skip movies without one.
   const movies = allMovies.filter(
-    (movie) => movie.imdb_id && (movie.vote_count ?? 0) >= config.MIN_VOTES
+    (movie) => movie.imdb_id && hasTraction(movie)
   )
   console.log({
     candidates: allMovies.length,
     with_min_votes: movies.length,
     min_votes: config.MIN_VOTES,
+    min_imdb_votes: config.MIN_IMDB_VOTES,
   })
 
   if (movies.length < config.LIST_SIZE) {
     throw new Error(
-      `Only ${movies.length} movies have ${config.MIN_VOTES} or more votes, need ${config.LIST_SIZE}. Lower MIN_VOTES or LIST_SIZE.`
+      `Only ${movies.length} movies have enough votes, need ${config.LIST_SIZE}. Lower MIN_VOTES, MIN_IMDB_VOTES or LIST_SIZE.`
     )
   }
 
