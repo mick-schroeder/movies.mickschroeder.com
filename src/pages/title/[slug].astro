@@ -9,7 +9,7 @@ import { movieLinks, moviePath } from "@/lib/links"
 import { getMovies, getStandings, type MovieSummary } from "@/lib/movies"
 import { formatDate } from "@/lib/ridgeline"
 import { ArrowLeft, ArrowRight } from "lucide-react"
-import { genreName } from "@/lib/utils"
+import { cn, genreName } from "@/lib/utils"
 import {
   type SimpleIcon,
   siImdb,
@@ -137,7 +137,7 @@ const jsonLd = [
                   href={url}
                   target="_blank"
                   rel="noopener"
-                  class={buttonVariants({ variant: "outline" })}
+                  class={cn(buttonVariants({ variant: "outline" }))}
                 >
                   {ICONS[name] && <BrandIcon icon={ICONS[name]} />}
                   {name}

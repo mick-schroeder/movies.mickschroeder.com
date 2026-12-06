@@ -11,7 +11,7 @@ import { FIRST_OWN_NIGHT, SITE } from "@/consts"
 import { ClientRouter } from "astro:transitions"
 import "@/styles/global.css"
 
-type Props = HeadProps & {
+type Props = Omit<HeadProps, "siteName" | "image"> & {
   /** Leave the header's site title out, when the page shows it large itself. */
   hideTitle?: boolean
 }
@@ -24,7 +24,7 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
 
 <html lang="en">
   <head>
-    <BaseHead {...head} />
+    <BaseHead {...head} siteName={SITE.title} image="/og-card.png" />
     <ClientRouter />
   </head>
   <body class="antialiased">

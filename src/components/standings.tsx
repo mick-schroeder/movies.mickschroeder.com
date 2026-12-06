@@ -468,9 +468,9 @@ export function Standings({
         className="gap-0"
       >
         <div className="relative z-10 mt-6 flex flex-wrap gap-2 px-4 sm:px-6">
-          <TabsList>
+          <TabsList className="rounded-none">
             {VIEWS.map(({ value, label, Icon }) => (
-              <TabsTrigger key={value} value={value}>
+              <TabsTrigger key={value} value={value} className="rounded-none">
                 <Icon aria-hidden="true" />
                 {label}
               </TabsTrigger>
