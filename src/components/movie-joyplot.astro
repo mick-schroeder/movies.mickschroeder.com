@@ -10,6 +10,7 @@ import {
   ridgeArea,
   ridgeLine,
   RUNOUT_DAYS,
+  spiked,
   utc,
 } from "@/lib/ridgeline"
 
@@ -39,8 +40,11 @@ const H = TOP + (ROWS - 1) * GAP + 6
 // Past the last night, a short run-out where every line eases down to flat
 const x = d3.scaleUtc([start, end + RUNOUT_DAYS * DAY], [0, W])
 
-// A gentle low ridge, the same for this movie on every build: a couple of slow
-// swells, never more than a fifth of a real peak
+// Days between spikes: the more years, the more days, so they never run together
+const SPIKE_DAYS = 5 * (last - first + 1)
+
+// A low ridge, the same for this movie on every build: a couple of slow swells,
+// never more than a fifth of a real peak, spiked like the real ones
 function madeUp(seed: string): [number, number][] {
   const random = d3.randomLcg(d3.sum(seed, (c) => c.charCodeAt(0)) / 997)
   const swells = Array.from({ length: 2 }, () => ({
@@ -48,18 +52,21 @@ function madeUp(seed: string): [number, number][] {
     width: 40 + random() * 120,
     height: 0.05 + random() * 0.15,
   }))
-  return d3
-    .range(0, W + 1, 10)
-    .map((px) => [
-      px,
+  const swell = d3
+    .range(0, W + 1, 4)
+    .map((px): [number, number] => [
+      +x.invert(px),
       d3.sum(
         swells,
         (s) => s.height * Math.exp(-(((px - s.at) / s.width) ** 2))
       ),
     ])
+  return spiked(seed, swell, SPIKE_DAYS).map(([t, h]) => [x(t), h])
 }
 
-const mine = ridge.points.map(([t, h]): [number, number] => [x(t), h * BOLD])
+const mine = spiked(id, ridge.points, SPIKE_DAYS).map(
+  ([t, h]): [number, number] => [x(t), h * BOLD]
+)
 const rows = d3.range(ROWS).map((i) => {
   const on = i === CONTEXT
   const base = TOP + i * GAP

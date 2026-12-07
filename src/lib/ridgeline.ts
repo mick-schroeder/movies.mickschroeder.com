@@ -1,12 +1,13 @@
 // The ridge math shared by the standings chart and the movie pages.
 // A ridge's height each night is how high the movie ranked (#1 tallest, off the list
 // flat; squared so the top spots stand out, with a floor so every ranked night
-// shows), smoothed over about two weeks so nightly wobbles don't show.
-import { area, bisector, curveBasis, line, randomLcg, range, sum } from "d3"
+// shows), smoothed over about a week, then cut into spikes for the look of
+// Joy Division's Unknown Pleasures cover.
+import { area, bisector, curveMonotoneX, line, randomLcg, range, sum } from "d3"
 import { LIST_SIZE as MAX_RANK } from "@/consts"
 import type { Catalog, RankDay } from "@/lib/types"
 
-const SMOOTH_DAYS = 15
+const SMOOTH_DAYS = 9
 // A missed night takes the night before; a longer gap shows as no data
 const MAX_GAP_DAYS = 3
 // The height of the lowest rank, as a share of #1's
@@ -28,6 +29,32 @@ function wobble(id: string) {
   const [a, b] = [rand() * 2 * Math.PI, rand() * 2 * Math.PI]
   return (u: number) =>
     WOBBLE_PX * (0.6 * Math.sin(u * 50 + a) + 0.4 * Math.sin(u * 130 + b))
+}
+
+// The spikes are only for looks: movies hold a rank for months, which would draw
+// as flat tabletops. They only cut down from the real height, so a ridge's
+// outline is still its rank. They're fixed per movie and date, so they stay put
+// as the chart moves on a night.
+const SPIKE_DEPTH = 0.7
+/** A ridge's points ([time, height]) cut into spikes, one every few days. */
+export function spiked(
+  id: string,
+  points: [number, number][],
+  every: number
+): [number, number][] {
+  // Every movie its own spikes, even when two ids have the same digits
+  const seed = [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 0)
+  const cut = (n: number) => {
+    const noise = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453
+    return noise - Math.floor(noise)
+  }
+  return points.map(([t, h]) => {
+    const place = t / DAY / every
+    const n = Math.floor(place)
+    const along = (1 - Math.cos(Math.PI * (place - n))) / 2
+    const depth = cut(n) * (1 - along) + cut(n + 1) * along
+    return [t, h * (1 - SPIKE_DEPTH * depth)]
+  })
 }
 
 /** A point of a drawn ridge: [x, y, baseline y], in pixels from its row's baseline. */
@@ -60,11 +87,11 @@ export function handInked(
 }
 export const ridgeLine = line<RidgePoint>()
   .y((p) => p[1])
-  .curve(curveBasis)
+  .curve(curveMonotoneX)
 export const ridgeArea = area<RidgePoint>()
   .y0((p) => p[2])
   .y1((p) => p[1])
-  .curve(curveBasis)
+  .curve(curveMonotoneX)
 
 /** What a chart draws: some nights' standings and the movies in them. */
 export interface ChartData {
@@ -93,6 +120,7 @@ export interface Ridge {
    * night it was ranked (#1 scores MAX_RANK, the last spot 1), totalled,
    * roughly the area under its ridge. */
   rank: number
+  /** [time, height 0-1] for every day; spiked() adds the spikes. */
   points: [number, number][]
 }
 

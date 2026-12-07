@@ -62,8 +62,9 @@ const top = (await getMovies()).find((movie) => movie.current === 1)
           <a href={moviePath(top)} class={link}>
             {top.title}
           </a>
-          , tonight’s #1, over the year. The taller it stands, the higher it
-          ranked that night; flat means it was off the list. On the{" "}
+          , tonight’s #1, over the year. The taller its outline, the higher it
+          ranked; flat means it was off the list. The jagged edge is just for
+          looks, a nod to Joy Division’s <cite>Unknown Pleasures</cite>. On the{" "}
           <a href="/" class={link}>
             current standings
           </a>

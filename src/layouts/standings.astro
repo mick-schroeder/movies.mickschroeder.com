@@ -2,6 +2,7 @@
 // A standings page: the current standings (/) or one year's (/year/2024/).
 // The same hero, the list as chart or posters, and the list as structured data.
 import BrandIcon from "@/components/brand-icon.astro"
+import { CopyUrl } from "@/components/copy-url"
 import { OWNER } from "@/components/site/network"
 import { SiteTitle } from "@/components/site/site-title"
 import {
@@ -14,7 +15,6 @@ import { SITE } from "@/consts"
 import Layout from "@/layouts/base.astro"
 import { getYears } from "@/lib/movies"
 import { cn } from "@/lib/utils"
-import { Braces } from "lucide-react"
 import { siGithub, siMdblist, siThemoviedatabase } from "simple-icons"
 import lists from "../../pipeline/lists.json"
 
@@ -76,10 +76,12 @@ const jsonLd = [
       />
       <!-- The page's own list file; /about/#feeds has them all -->
       <div class="mt-6 flex flex-wrap gap-2">
-        <a href={json} class={cn(buttonVariants({ variant: "outline" }))}>
-          <Braces aria-hidden="true" />
-          JSON feed
-        </a>
+        <CopyUrl
+          client:load
+          label="JSON feed"
+          url={`${SITE.url}${json}`}
+          href={json}
+        />
         <a
           href={SITE.code}
           target="_blank"

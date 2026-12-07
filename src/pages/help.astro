@@ -1,0 +1,65 @@
+---
+// Contact, and answers to common questions
+import { SiteEmail } from "@/components/site/site-email"
+import { SiteTitle } from "@/components/site/site-title"
+import { LIST_SIZE, SITE } from "@/consts"
+import Layout from "@/layouts/base.astro"
+
+const link = "underline hover:text-primary"
+const heading = "font-heading text-3xl font-extrabold tracking-tight"
+---
+
+<Layout
+  title={`Help · ${SITE.title}`}
+  description={`Help with ${SITE.title}, and how to contact us.`}
+>
+  <div class="px-4 pb-6 sm:px-6">
+    <SiteTitle
+      owner={null}
+      title="Help"
+      description="Find an answer below, or email us."
+    />
+    <SiteEmail subject={SITE.title} />
+  </div>
+
+  <div class="flex max-w-3xl flex-col gap-12 px-4 pt-6 pb-6 sm:px-6">
+    <section class="flex flex-col gap-4">
+      <h2 class={heading}>Why isn’t a movie on the list?</h2>
+      <p>
+        Only the top {LIST_SIZE} make it, from movies released in the past 12
+        months with at least 500 votes on TMDB or 15,000 on IMDb. A new movie
+        can take a few nights to climb.{" "}
+        <a href="/about/#how" class={link}>
+          How it works
+        </a>
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class={heading}>How do I add the list to Radarr?</h2>
+      <p>
+        Add a StevenLu Custom import list and paste a feed’s URL.{" "}
+        <a href="/about/#feeds" class={link}>
+          JSON feeds
+        </a>
+      </p>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class={heading}>A movie’s details are wrong</h2>
+      <p>
+        Titles, posters and release dates come from{" "}
+        <a
+          href="https://www.themoviedb.org/"
+          target="_blank"
+          rel="noopener"
+          class={link}
+        >
+          TMDB
+        </a>
+        , where anyone can correct them. For anything else, email us the movie’s
+        name and what’s wrong.
+      </p>
+    </section>
+  </div>
+</Layout>

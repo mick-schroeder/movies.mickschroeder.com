@@ -1,7 +1,5 @@
 export const SITE = {
   title: "Best Pictures",
-  /** The header's link home. */
-  name: "Mick Schroeder’s Best Pictures",
   description:
     "The best movies of the past 12 months, ranked every night by an AI critic.",
   url: "https://movies.mickschroeder.com",

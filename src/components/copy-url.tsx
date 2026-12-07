@@ -1,4 +1,4 @@
-import { Check, Copy } from "lucide-react"
+import { Braces, Check, Copy } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import {
   InputGroup,
@@ -6,9 +6,18 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group"
+import { cn } from "@/lib/utils"
+
+interface Props {
+  label: string
+  url: string
+  /** Where the label links, to sit in a row of buttons: outlined like them, and
+   * only as wide as its URL. */
+  href?: string
+}
 
 /** A read-only URL, its label inline before it and a Copy button after. */
-export function CopyUrl({ label, url }: { label: string; url: string }) {
+export function CopyUrl({ label, url, href }: Props) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const [copied, setCopied] = useState(false)
@@ -30,19 +39,39 @@ export function CopyUrl({ label, url }: { label: string; url: string }) {
   }
 
   return (
-    <InputGroup className="max-w-2xl flex-1">
+    <InputGroup
+      className={cn(
+        href
+          ? "w-auto max-w-full border-border bg-transparent"
+          : "max-w-2xl flex-1"
+      )}
+    >
       <InputGroupAddon>
-        <label htmlFor={id} className="font-semibold text-foreground">
-          {label}
-        </label>
+        {href ? (
+          <a
+            href={href}
+            className="flex items-center gap-1.5 whitespace-nowrap text-foreground hover:underline"
+          >
+            <Braces aria-hidden="true" className="size-4" />
+            {label}
+          </a>
+        ) : (
+          <label htmlFor={id} className="font-semibold text-foreground">
+            {label}
+          </label>
+        )}
       </InputGroupAddon>
       <InputGroupInput
         id={id}
         ref={input}
         readOnly
+        aria-label={href && `${label} URL`}
         value={url}
         onFocus={(event) => event.target.select()}
-        className="font-mono"
+        className={cn(
+          "font-mono",
+          href && "field-sizing-content text-ellipsis text-muted-foreground"
+        )}
       />
       <InputGroupAddon align="inline-end">
         <InputGroupButton onClick={copy}>

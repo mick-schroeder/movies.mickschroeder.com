@@ -2,7 +2,7 @@
 // The chart is a ridgeline, one ridge per movie (data/rankings.json), drawn
 // edge to edge. A ridge's height each night is how high the movie ranked (#1
 // tallest, off the list flat; squared so the top spots stand out), smoothed over
-// two weeks so nightly wobbles don't show, easing flat after the last night.
+// a week and cut into spikes for the look, easing flat after the last night.
 // Later rows are drawn in front. The titles are an HTML list of links over the
 // chart's left edge, one per row.
 import * as d3 from "d3"
@@ -52,6 +52,7 @@ import {
   ridgeLine,
   ridges,
   RUNOUT_DAYS,
+  spiked,
   utc,
   yearListOf,
   yearSpan,
@@ -62,18 +63,42 @@ import type { Catalog, RankDay } from "@/lib/types"
 
 /**
  * Row spacing (at most, and at least when closing up to fit the screen), title
- * size, title column width and page gutter, at Tailwind's breakpoints (sm 640,
- * lg 1024). Phone rows stay 24px apart, so every title is an easy tap.
+ * size, title column width, page gutter, how many rows tall a #1 ridge stands
+ * and the days between its spikes (more on narrow screens, where they'd run
+ * together), at Tailwind's breakpoints (sm 640, lg 1024). Phone rows stay 24px
+ * apart, so every title is an easy tap.
  */
 function sizes(width: number) {
   if (width >= 1024)
-    return { row: 26, minRow: 18, font: 16, column: 300, gutter: 24 }
+    return {
+      row: 22,
+      minRow: 16,
+      font: 15,
+      column: 300,
+      gutter: 24,
+      peak: 7,
+      spikeDays: 3,
+    }
   if (width >= 640)
-    return { row: 24, minRow: 18, font: 15, column: 260, gutter: 24 }
-  return { row: 24, minRow: 24, font: 14, column: 150, gutter: 16 }
+    return {
+      row: 20,
+      minRow: 16,
+      font: 14,
+      column: 260,
+      gutter: 24,
+      peak: 7,
+      spikeDays: 5,
+    }
+  return {
+    row: 24,
+    minRow: 24,
+    font: 14,
+    column: 150,
+    gutter: 16,
+    peak: 5,
+    spikeDays: 9,
+  }
 }
-// How many rows tall a #1 ridge stands
-const PEAK = 5
 
 // How the rows can be ordered, top to bottom
 const ORDERS = {
@@ -143,13 +168,17 @@ function layout(
   width: number,
   fit: number
 ) {
-  const { start, end, movies } = rows(view, order, reversed)
-  const { minRow, ...size } = sizes(width)
+  const { minRow, spikeDays, ...size } = sizes(width)
+  const { start, end, ...list } = rows(view, order, reversed)
+  const movies = list.movies.map((movie) => ({
+    ...movie,
+    points: spiked(movie.id, movie.points, spikeDays),
+  }))
   // Rows close up so the whole chart fits the screen, down to the floor
-  const fitted = Math.floor((fit - 40) / (movies.length - 1 + PEAK))
+  const fitted = Math.floor((fit - 40) / (movies.length - 1 + size.peak))
   const row = Math.max(minRow, Math.min(size.row, fitted))
-  const font = Math.min(size.font, Math.round(row * 0.65))
-  const top = row * PEAK
+  const font = Math.min(size.font, Math.round(row * 0.72))
+  const top = row * size.peak
   const height = top + (movies.length - 1) * row + 40
   // The titles' column at the left; the ridges' days after it
   const x = d3.scaleUtc(
@@ -160,13 +189,13 @@ function layout(
 }
 
 function draw(chart: HTMLElement, l: Layout) {
-  const { start, end, movies, row, top, height, width, x } = l
+  const { start, end, movies, row, peak, top, height, width, x } = l
   // Each ridge in pixels, running in flat from the left edge (behind its
   // title) and out to the right edge
   const shape = (d: Ridge) =>
     handInked(
       d.id,
-      d.points.map(([t, h]) => [x(t), h * row * PEAK]),
+      d.points.map(([t, h]) => [x(t), h * row * peak]),
       width
     )
 
@@ -245,12 +274,12 @@ function highlight(chart: HTMLElement, id: string | null) {
 // row also reaches half a row either side of its line, so flat ones are easy
 // to hit and every point has one.
 function pick(l: Layout, px: number, py: number): Ridge | null {
-  const { start, movies, row, top, x } = l
+  const { start, movies, row, peak, top, x } = l
   const day = Math.round((+x.invert(px) - start) / DAY)
   for (let i = movies.length - 1; i >= 0; i--) {
     const { points } = movies[i]!
     const at = points[Math.max(0, Math.min(points.length - 1, day))]
-    const h = (at?.[1] ?? 0) * row * PEAK
+    const h = (at?.[1] ?? 0) * row * peak
     const base = top + i * row
     if (py >= base - h - row / 2 && py <= base + row / 2) return movies[i]!
   }

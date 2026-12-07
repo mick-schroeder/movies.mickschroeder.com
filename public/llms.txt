@@ -18,6 +18,7 @@ Each night AI scores every movie released in the last 365 days (0-100, how stron
 ## Optional
 
 - `https://movies.mickschroeder.com/about/`: how the ranking works, and every JSON feed
+- `https://movies.mickschroeder.com/help/`: common questions and contact
 - `https://movies.mickschroeder.com/year/{year}/` (e.g. `/year/2025/`): every movie ranked that calendar year, best first, from 2019 on
 - `https://movies.mickschroeder.com/title/{tmdb_id}-{title}/` (e.g. `/title/1368337-the-odyssey/`): a page for every movie that has been in the standings, with its nightly ranks and links to TMDB, IMDb, Letterboxd, MDBList and others
 

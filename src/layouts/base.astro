@@ -37,13 +37,13 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
     <!-- App-like: the page fills one screen, with the footer below it -->
     <div class="flex min-h-svh flex-col">
       <SiteBar current={Astro.site?.origin} />
-      <SiteHeader name={SITE.name} hideTitle={hideTitle}>
+      <SiteHeader name={SITE.title} hideTitle={hideTitle}>
         <nav aria-label="Site" class="ml-auto whitespace-nowrap">
           <ul class="flex gap-4 text-sm text-muted-foreground">
             {[
-              { name: "Current", href: "/" },
               { name: "By year", href: "/year/" },
               { name: "About", href: "/about/" },
+              { name: "Help", href: "/help/" },
             ].map(({ name, href }) => (
               <li>
                 <a
