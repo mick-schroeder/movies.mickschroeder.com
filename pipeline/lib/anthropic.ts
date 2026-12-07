@@ -4,8 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod"
 import type * as z from "zod"
 import config from "../config.ts"
 
-// Asks the AI model one question: the instructions in prompts/{prompt}.md (Markdown
-// files, so they're easy to edit) and `input` as JSON. Returns its answer in `schema`.
+// Sends prompts/{prompt}.md and `input` (as JSON) to the model; its answer fits `schema`
 export async function ask<T extends z.ZodType>(
   prompt: string,
   schema: T,

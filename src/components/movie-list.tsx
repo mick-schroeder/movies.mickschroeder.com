@@ -1,4 +1,4 @@
-// Movies as a list, each with its poster, title and the AI curator's note
+// Movies as a list, each with its poster, title and note
 import type { Poster } from "@/components/posters"
 import { Badge } from "@/components/ui/badge"
 

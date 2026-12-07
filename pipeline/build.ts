@@ -38,7 +38,7 @@ const before = data.latestList(previous)
 const movies = await getMovies(before)
 const { ranked, scores } = await rankMovies(movies, before, previous.scores)
 
-// The scores put the movies in order; the curator decides which are on the list
+// The scores set the order; editList decides which movies are on the list
 const { list, reasons } = await editList(
   ranked,
   before,

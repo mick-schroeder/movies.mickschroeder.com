@@ -9,7 +9,7 @@
 //   data/rankings.json   every night's tmdb ids, best first (RankDay[])
 //   data/movies.json     details of every movie that has been in the standings (Catalog)
 //   data/scores.json     the latest standing scores the pipeline smooths from (Scores)
-//   data/log.json        what the AI curator added and removed, and why, oldest first (LogEntry[])
+//   data/log.json        every change to the list and why, oldest first (LogEntry[])
 
 /** One movie in the best-pictures*.json files. Don't change it. */
 export interface ListMovie {
@@ -75,7 +75,7 @@ export interface LogEntry {
   /** The movie's tmdb id. */
   id: number
   event: "added" | "removed"
-  /** Added: the AI curator's note on the movie, or null until it writes one.
+  /** Added: a note on the movie, or null until it's written.
    * Removed: why it left. */
   text: string | null
 }

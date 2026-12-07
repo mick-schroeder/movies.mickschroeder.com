@@ -1,5 +1,5 @@
 {
-  "name": "movie-standings",
+  "name": "best-pictures",
   "version": "0.2.0",
   "description": "The 25 best movies of the past 12 months, picked by an AI curator.",
   "type": "module",

@@ -1,12 +1,10 @@
 ## 2026-12-07
 
-* The AI curator now decides what's on the list, instead of the 25 highest scores. Each night it looks over its list beside the best movies not on it, and swaps one only for a clearly better pick, at most three a night. Movies still leave once they're a year old. The nightly scores now only set the order and which movies it considers.
-* Every change is logged in `data/log.json`: a short note on each movie that joins (why it's there and who it's for) and why each one left. Notes show on the movie's page and in the new List view.
-* New `/updates/` page: the AI curator's log, newest first. The home page shows the latest change.
-* The standings have a List view beside Plot and Posters: every movie with the AI curator's note.
-* Movie pages show each movie's IMDb, Letterboxd, Rotten Tomatoes and Metacritic ratings on their links, from the last night it was ranked.
-* The site says "AI curator" instead of "AI critic", and year pages before 2026 credit Steven Lu's lists, which they're ordered by.
-* Movie pages have better search descriptions, structured data (genres, runtime, breadcrumbs), poster alt text and a social card from the movie's backdrop.
+* AI now picks the list instead of taking the 25 highest scores: it starts from last night's and swaps at most three movies, only for clearly better ones. Scores set the order.
+* Every change is logged in `data/log.json`, with a note on each movie added and why each one left.
+* New `/updates/` page, and a List view beside Plot and Posters.
+* Movie pages show notes and ratings, and have better search descriptions, structured data and social cards.
+* Year pages before 2026 credit Steven Lu's lists.
 
 ## 2026-12-06
 

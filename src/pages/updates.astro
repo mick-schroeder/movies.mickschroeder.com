@@ -1,5 +1,5 @@
 ---
-// The list's update log: what the AI curator added and removed each night, and why
+// What was added to the list and removed each night, and why
 import { MovieList } from "@/components/movie-list"
 import { SiteTitle } from "@/components/site/site-title"
 import { Marker, MarkerContent } from "@/components/ui/marker"
@@ -32,13 +32,6 @@ const description = "What joined the list, what left, and why."
 <Layout title={`Updates · ${SITE.title}`} {description}>
   <div class="px-4 pb-6 sm:px-6">
     <SiteTitle owner={null} title="Updates" {description} />
-    <p class="mt-4 max-w-3xl text-muted-foreground">
-      The AI curator looks over the list every night, and changes it only when
-      it has a better pick.{" "}
-      <a href="/about/#how" class="underline hover:no-underline">
-        How it works
-      </a>
-    </p>
   </div>
 
   <div class="flex max-w-3xl flex-col gap-12 px-4 pt-6 pb-6 sm:px-6">

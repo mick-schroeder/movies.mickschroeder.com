@@ -51,13 +51,13 @@ export function getHistory() {
 }
 
 let log: Promise<LogEntry[]> | undefined
-/** What the AI curator added and removed, oldest first (empty before the first night). */
+/** Every change to the list, oldest first (empty before the first night). */
 export function getLog(): Promise<LogEntry[]> {
   log ??= load<LogEntry[]>("data/log.json").then((entries) => entries ?? [])
   return log
 }
 
-/** The AI curator's latest note on each movie that has one, by tmdb id. */
+/** The latest note on each movie that has one, by tmdb id. */
 export async function getNotes() {
   const notes = new Map<number, { date: string; text: string }>()
   for (const { id, event, date, text } of await getLog()) {

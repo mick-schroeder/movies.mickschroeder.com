@@ -89,7 +89,7 @@ const yearPage =
     ? `/year/${releaseYear}/`
     : null
 
-// Why it's on the list, from the AI curator; movies from before the notes have none
+// Why it's on the list; movies from before the log have no note
 const note = (await getNotes()).get(movie.id)
 // And why it left, if it has
 const last = (await getLog()).findLast((entry) => entry.id === movie.id)
@@ -193,18 +193,9 @@ const jsonLd = [
             Left the list {formatDate(removed.date)}. {removed.text}
           </p>
         )}
-        {(note || summary || yearPage) && (
+        {((!note && summary) || yearPage) && (
           <p class="mt-3 max-w-prose text-pretty text-muted-foreground">
-            {note ? (
-              <>
-                <a href="/updates/" class={link}>
-                  AI curator
-                </a>
-                , {formatDate(note.date)}.
-              </>
-            ) : (
-              summary
-            )}{" "}
+            {!note && summary}{" "}
             {yearPage && (
               <a href={yearPage} class={link}>
                 Best movies of {releaseYear}

@@ -44,12 +44,12 @@ const named = (verb: string, entries: LogEntry[]) => {
     `${verb} ${more ? `${titles.join(", ")} and ${more} more` : titles.join(" and ")}`
   )
 }
-const changes = update?.first
-  ? "the AI curator’s first list"
-  : update &&
-    [named("added", update.added), named("removed", update.removed)]
-      .filter(Boolean)
-      .join("; ")
+const changes =
+  update &&
+  !update.first &&
+  [named("added", update.added), named("removed", update.removed)]
+    .filter(Boolean)
+    .join("; ")
 const json =
   choice === "current" ? "/best-pictures.json" : `/best-pictures-${choice}.json`
 // The page's lists on MDBList and TMDB, which pnpm sync:lists keeps in step
@@ -96,8 +96,8 @@ const jsonLd = [
       />
       {update && (
         <p class="mt-4 max-w-3xl text-pretty text-muted-foreground">
-          Updated <time datetime={update.date}>{formatDate(update.date)}</time>:{" "}
-          {changes}.{" "}
+          Updated <time datetime={update.date}>{formatDate(update.date)}</time>
+          {changes && `: ${changes}`}.{" "}
           <a href="/updates/" class="underline hover:no-underline">
             All updates
           </a>

@@ -51,14 +51,14 @@ The site keeps its own working data under `data/`. It isn't a contract and may c
 | `data/rankings.json` | Every night's TMDB ids, best first, oldest night first; Steven Lu's nights have `"source": "stevenlu"`                              |
 | `data/movies.json`   | Every movie that has been in the standings, by TMDB id: title, IMDb id, poster, release date, genres, runtime, trailer, ratings     |
 | `data/scores.json`   | Each movie's standing score after the latest night, which tomorrow's ranking starts from; a movie that left the pool keeps its last |
-| `data/log.json`      | What the AI curator added and removed, oldest first, with its note on each movie added and why each one left                        |
+| `data/log.json`      | Every change to the list, oldest first: a note on each movie added, and why each one left                                           |
 
 ## How it works
 
 The repo is one Astro + shadcn site with the data pipeline as a build step:
 
 ```
-pipeline/   nightly data: TMDB + MDBList + AI curator -> public/best-pictures*.json, public/data/
+pipeline/   nightly data: TMDB + MDBList + AI -> public/best-pictures*.json, public/data/
 src/        the site (Astro pages, React islands, shadcn components)
 public/     static files copied as-is (llms.txt, robots.txt, and the latest data once built)
 ```
@@ -71,13 +71,11 @@ public/     static files copied as-is (llms.txt, robots.txt, and the latest data
    - Rank - Each movie's standing score becomes 25% tonight's score and 75% last night's
      standing (`SMOOTHING` in `pipeline/config.ts`); a new movie starts at its first score. This sets the
      order of the list, but not which movies are on it.
-   - Edit - The list starts as last night's, minus movies that turned a year old. The AI curator sees it, the 15
-     highest-scored movies off it and its own recent log, fills any open spots, and swaps up to three movies if it has clearly
-     better picks ([`edit-list.md`](pipeline/prompts/edit-list.md)). Most nights nothing changes. The code skips any change that breaks the rules, and if
-     this step fails nothing is swapped and open spots go to the highest-scored movies.
-   - Notes - The AI curator writes a short note on each movie that joined ([`curator-notes.md`](pipeline/prompts/curator-notes.md)). If this step fails the lists still go out, and the notes are written the next night.
+   - Edit - Starts from last night's list without movies over a year old. The AI compares it with the 15 highest-scored
+     movies not on it, fills open spots and swaps up to three. If this fails, nothing is swapped and open spots are filled by score.
+   - Notes - The AI writes a note on each movie added. If this fails, they're written the next night.
    - Write - Checks everything, then writes `best-pictures.json`, every night's `best-pictures-YYYYMMDD.json`, every `best-pictures-YYYY.json` and `data/` to `public/`.
-2. `pnpm build` builds the site into `dist/`: the current standings (`/`), a page for each year (`/year/{year}/`) and one listing them (`/year/`), the AI curator's log of what joined and left, and why (`/updates/`), an about page with the JSON feeds (`/about/`), and a page for
+2. `pnpm build` builds the site into `dist/`: the current standings (`/`), a page for each year (`/year/{year}/`) and one listing them (`/year/`), a log of what joined and left (`/updates/`), an about page with the JSON feeds (`/about/`), and a page for
    every movie that has been in the standings (`/title/{tmdb_id}-{title}/`): its year as a short joyplot of the movies that joined around it, its own ridge in bold
    and its release, first, best and latest nights pinned on it, plus links to TMDB, IMDb, Letterboxd, MDBList, Rotten Tomatoes, Metacritic and Trakt.
    Without `public/best-pictures.json` (local dev, CI) it uses the live file instead.
@@ -99,7 +97,7 @@ public/     static files copied as-is (llms.txt, robots.txt, and the latest data
      `POST https://api.themoviedb.org/4/auth/request_token`, approve it at
      `https://www.themoviedb.org/auth/access?request_token=...`, then
      `POST https://api.themoviedb.org/4/auth/access_token` with `{"request_token": "..."}`.
-5. The AI's instructions are in [`pipeline/prompts/`](pipeline/prompts/): `rank-movies.md` (scoring), `edit-list.md` and `curator-notes.md`.
+5. The prompts are in [`pipeline/prompts/`](pipeline/prompts/).
 
 ## Deploy
 
@@ -109,9 +107,8 @@ The site is static files on [Cloudflare Workers](https://developers.cloudflare.c
 the build writes every night's dated list. Cloudflare keeps earlier versions; roll back
 a bad night with `pnpm exec wrangler rollback`. One-time setup:
 
-1. `mickschroeder.com`'s DNS is on Cloudflare. Delete the `movies` DNS records there
-   (they point at the old CloudFront distribution), or the first deploy can't attach
-   the custom domain.
+1. Have the domain's DNS on Cloudflare, with no existing records for the hostname in
+   `wrangler.jsonc`, or the first deploy can't attach it.
 2. Create an API token from the **Edit Cloudflare Workers** template.
 3. In the GitHub repo under **Settings → Secrets and variables → Actions**, add:
 
@@ -136,7 +133,7 @@ deployment. To try the built site locally on Cloudflare's runtime:
 
 ## Develop
 
-Requires Node.js 24 and pnpm (`corepack enable`).
+Requires Node.js 22.18 or later and pnpm (`corepack enable`).
 
 ```bash
 pnpm install

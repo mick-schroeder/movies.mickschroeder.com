@@ -2,7 +2,7 @@
 
 > The 25 best movies of the past 12 months, picked by an AI curator. Built from TMDB and MDBList data. Poll at most once a day.
 
-The AI curator looks over the list every night and swaps a movie only when it has a clearly better pick. Movies leave once they're a year old. Each night AI also scores every movie released in the last 365 days (0-100, how strongly it would recommend it); a running average of those scores sets the order of the list and which movies are considered for it.
+Each night AI scores every movie released in the last 365 days (0-100, how strongly it would recommend it). A running average of those scores sets the order. A movie stays on the list until it's a year old or there's a clearly better one.
 
 ## Files
 
@@ -18,7 +18,7 @@ The AI curator looks over the list every night and swaps a movie only when it ha
 ## Optional
 
 - `https://movies.mickschroeder.com/about/`: how the ranking works, and every JSON feed
-- `https://movies.mickschroeder.com/updates/`: what the AI curator added and removed, and why
+- `https://movies.mickschroeder.com/updates/`: what was added and removed, and why
 - `https://movies.mickschroeder.com/help/`: common questions and contact
 - `https://movies.mickschroeder.com/year/{year}/` (e.g. `/year/2025/`): every movie ranked that calendar year, best first, from 2019 on
 - `https://movies.mickschroeder.com/title/{tmdb_id}-{title}/` (e.g. `/title/1368337-the-odyssey/`): a page for every movie that has been in the standings, with its nightly ranks and links to TMDB, IMDb, Letterboxd, MDBList and others

@@ -315,7 +315,7 @@ export interface ListedMovie {
   poster_url: string | null
   genres: string[]
   href: string
-  /** Why it's on the list, from the AI curator, if it has a note. */
+  /** Why it's on the list. */
   note: string | null
 }
 
@@ -643,17 +643,6 @@ export function Standings({
             noRankings
           ) : (
             <div className="max-w-3xl px-4 pt-10 sm:px-6">
-              {listed.some((movie) => movie.note) && (
-                <p className="mb-8 text-sm text-muted-foreground">
-                  Notes by the AI curator.{" "}
-                  <a
-                    href="/about/#how"
-                    className="underline hover:no-underline"
-                  >
-                    How it works
-                  </a>
-                </p>
-              )}
               <MovieList movies={items} label="Movies, in the chosen order" />
             </div>
           )}

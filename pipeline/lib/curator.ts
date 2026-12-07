@@ -1,22 +1,20 @@
-// The AI curator: decides which movies are on the list, and writes the log of what
-// it added and removed, and why.
+// Decides which movies are on the list, and logs what changed and why.
 import * as z from "zod"
 import type { Catalog, LogEntry } from "../../src/lib/types.ts"
 import config from "../config.ts"
 import { ask } from "./anthropic.ts"
 import type { Movie } from "./types.ts"
 
-// How many movies off the list the curator weighs against those on it
+// How many movies off the list are considered
 const CHALLENGERS = 15
 const MAX_SWAPS = 3
-// How much of its own log the curator sees, so it stays consistent
+// How much of the log and earlier notes the prompts include
 const RECENT_CHANGES = 30
 const RECENT_NOTES = 25
-// Notes written at once. With many more, they come out flat and alike.
+// Notes per request; bigger batches read too alike
 const NOTES_BATCH = 5
 
-// What the curator knows about a movie. Budget, revenue and TMDB's votes are left
-// out: in samples it ignored the money and mistook TMDB's votes for critics'.
+// What the prompts include about each movie
 const FIELDS = [
   "id",
   "title",
@@ -87,7 +85,7 @@ export async function editList(
     changes = answer.changes
     console.log({ changes })
   } catch (error) {
-    console.warn("The curator made no changes tonight:", error)
+    console.warn("No changes tonight:", error)
   }
 
   const { ids, reasons } = applyChanges(
@@ -98,7 +96,7 @@ export async function editList(
   return { list: ranked.filter(({ id }) => ids.has(id)), reasons }
 }
 
-/** Makes the curator's changes, skipping any that break the rules, then fills the
+/** Makes the changes, skipping any that break the rules, then fills the
  * spots still open with the best challengers. */
 export function applyChanges(
   list: number[],
@@ -156,7 +154,7 @@ export function logChanges(
 }
 
 /** The log with a note on each listed movie that joined without one: tonight's, and
- * any the AI skipped on an earlier night. */
+ * any missed on an earlier night. */
 export async function writeNotes(
   log: LogEntry[],
   list: Movie[]
