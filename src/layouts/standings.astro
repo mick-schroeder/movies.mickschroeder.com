@@ -13,7 +13,9 @@ import {
 import { buttonVariants } from "@/components/ui/button"
 import { SITE } from "@/consts"
 import Layout from "@/layouts/base.astro"
-import { getYears } from "@/lib/movies"
+import { getHistory, getUpdates, getYears } from "@/lib/movies"
+import { formatDate } from "@/lib/ridgeline"
+import type { LogEntry } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { siGithub, siMdblist, siThemoviedatabase } from "simple-icons"
 import lists from "../../pipeline/lists.json"
@@ -30,6 +32,24 @@ interface Props {
 const { title, description, choice, listed, listName } = Astro.props
 
 const years = getYears()
+
+// The latest change to the current list: "added Hoppers, removed Tuner and 2 more"
+const [update] = choice === "current" ? await getUpdates() : []
+const { catalog } = await getHistory()
+const named = (verb: string, entries: LogEntry[]) => {
+  const titles = entries.slice(0, 2).map(({ id }) => catalog[id]!.title)
+  const more = entries.length - titles.length
+  return (
+    entries.length > 0 &&
+    `${verb} ${more ? `${titles.join(", ")} and ${more} more` : titles.join(" and ")}`
+  )
+}
+const changes = update?.first
+  ? "the AI curator’s first list"
+  : update &&
+    [named("added", update.added), named("removed", update.removed)]
+      .filter(Boolean)
+      .join("; ")
 const json =
   choice === "current" ? "/best-pictures.json" : `/best-pictures-${choice}.json`
 // The page's lists on MDBList and TMDB, which pnpm sync:lists keeps in step
@@ -74,6 +94,15 @@ const jsonLd = [
         title={choice === "current" ? SITE.title : `${SITE.title} ${choice}`}
         description={description}
       />
+      {update && (
+        <p class="mt-4 max-w-3xl text-pretty text-muted-foreground">
+          Updated <time datetime={update.date}>{formatDate(update.date)}</time>:{" "}
+          {changes}.{" "}
+          <a href="/updates/" class="underline hover:no-underline">
+            All updates
+          </a>
+        </p>
+      )}
       <!-- The page's own list file; /about/#feeds has them all -->
       <div class="mt-6 flex flex-wrap gap-2">
         <CopyUrl

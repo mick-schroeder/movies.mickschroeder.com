@@ -16,6 +16,11 @@ export interface Movie {
   revenue?: number | null
   genres?: string[]
   runtime?: number | null
+  /** TMDB's synopsis. */
+  overview?: string | null
+  directors?: string[]
+  top_actors?: string[]
+  production_companies?: string[]
   trailer_url?: string | null
   imdb_rating?: number | null
   imdb_votes?: number | null

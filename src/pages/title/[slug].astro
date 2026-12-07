@@ -6,7 +6,14 @@ import MovieJoyplot from "@/components/movie-joyplot.astro"
 import { SITE } from "@/consts"
 import Layout from "@/layouts/base.astro"
 import { movieLinks, moviePath } from "@/lib/links"
-import { getMovies, getStandings, type MovieSummary } from "@/lib/movies"
+import {
+  getLog,
+  getMovies,
+  getNotes,
+  getStandings,
+  getYears,
+  type MovieSummary,
+} from "@/lib/movies"
 import { formatDate } from "@/lib/ridgeline"
 import { ArrowLeft, ArrowRight } from "lucide-react"
 import { cn, genreName } from "@/lib/utils"
@@ -55,6 +62,7 @@ const ICONS: Record<string, SimpleIcon> = {
   Letterboxd: siLetterboxd,
   MDBList: siMdblist,
   "Rotten Tomatoes": siRottentomatoes,
+  "RT audience": siRottentomatoes,
   Metacritic: siMetacritic,
   Trakt: siTrakt,
 }
@@ -74,22 +82,81 @@ const details = [released && `Released ${released}`, runtime]
   .filter(Boolean)
   .join(" · ")
 
+const name = `${movie.title}${releaseYear ? ` (${releaseYear})` : ""}`
+// The year page that lists it
+const yearPage =
+  releaseYear && getYears().includes(Number(releaseYear))
+    ? `/year/${releaseYear}/`
+    : null
+
+// Why it's on the list, from the AI curator; movies from before the notes have none
+const note = (await getNotes()).get(movie.id)
+// And why it left, if it has
+const last = (await getLog()).findLast((entry) => entry.id === movie.id)
+const removed = last?.event === "removed" ? last : null
+
+// Its run in words, on the page and as the search description when it has no note:
+// "#2 in the current standings. Peaked at #1 on Aug 3, 2026, with 120 nights ranked since Jul 20, 2026."
+const { current, best, bestNight, nights, firstNight, lastNight } = movie
+const ranked =
+  firstNight &&
+  lastNight &&
+  (current
+    ? `since ${formatDate(firstNight)}`
+    : `from ${formatDate(firstNight)} to ${formatDate(lastNight)}`)
+const run =
+  bestNight &&
+  (nights === 1
+    ? `Ranked #${best} for one night, ${formatDate(bestNight)}.`
+    : `Peaked at #${best} on ${formatDate(bestNight)}, with ${nights} nights ranked ${ranked}.`)
+const summary = [current && `#${current} in the current standings.`, run]
+  .filter(Boolean)
+  .join(" ")
+const description = note
+  ? `${name}: ${note.text}`
+  : `How ${name} ranks among the best movies${yearPage ? ` of ${releaseYear}` : ""}. ${summary}`
+
+const link = "underline underline-offset-4 hover:text-foreground"
+const url = new URL(Astro.url.pathname, SITE.url).href
+// TMDB's 1280×720 size of the backdrop, for social cards
+const card = movie.backdrop_url?.replace(/\/t\/p\/w\d+\//, "/t/p/w1280/")
+
 const jsonLd = [
   {
     "@type": "Movie",
     name: movie.title,
+    url,
     ...(movie.release_date && { datePublished: movie.release_date }),
     ...(movie.poster_url && { image: movie.poster_url }),
+    ...(genres.length > 0 && { genre: genres }),
+    ...(movie.runtime && { duration: `PT${movie.runtime}M` }),
     sameAs: links
-      .filter((link) => link.name !== "Trailer")
+      .filter(({ name }) => !["Trailer", "RT audience"].includes(name))
       .map((link) => link.url),
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { name: SITE.title, item: `${SITE.url}/` },
+      ...(yearPage
+        ? [
+            {
+              name: `Best movies of ${releaseYear}`,
+              item: `${SITE.url}${yearPage}`,
+            },
+          ]
+        : []),
+      { name: movie.title, item: url },
+    ].map((crumb, i) => ({ "@type": "ListItem", position: i + 1, ...crumb })),
   },
 ]
 ---
 
 <Layout
-  title={`${movie.title}${releaseYear ? ` (${releaseYear})` : ""} · ${SITE.title}`}
-  description={`How ${movie.title}${releaseYear ? ` (${releaseYear})` : ""} ranked among the best movies of the year, day by day.`}
+  title={`${name} · ${SITE.title}`}
+  description={description}
+  type="video.movie"
+  {...(card && { image: card, imageSize: { width: 1280, height: 720 } })}
   jsonLd={jsonLd}
 >
   {(movie.backdrop_url ?? movie.poster_url) && (
@@ -106,7 +173,7 @@ const jsonLd = [
           )}
           <img
             src={movie.poster_url}
-            alt=""
+            alt={`${movie.title} poster`}
             width="500"
             height="750"
             class="rounded-sm"
@@ -120,6 +187,31 @@ const jsonLd = [
         {details && (
           <p class="mt-3 text-muted-foreground sm:mt-4 sm:text-lg">{details}</p>
         )}
+        {note && <p class="mt-3 max-w-prose text-pretty">{note.text}</p>}
+        {removed && (
+          <p class="mt-3 max-w-prose text-pretty">
+            Left the list {formatDate(removed.date)}. {removed.text}
+          </p>
+        )}
+        {(note || summary || yearPage) && (
+          <p class="mt-3 max-w-prose text-pretty text-muted-foreground">
+            {note ? (
+              <>
+                <a href="/updates/" class={link}>
+                  AI curator
+                </a>
+                , {formatDate(note.date)}.
+              </>
+            ) : (
+              summary
+            )}{" "}
+            {yearPage && (
+              <a href={yearPage} class={link}>
+                Best movies of {releaseYear}
+              </a>
+            )}
+          </p>
+        )}
         {genres.length > 0 && (
           <ul class="mt-3 flex flex-wrap gap-2" aria-label="Genres">
             {genres.map((genre) => (
@@ -131,7 +223,7 @@ const jsonLd = [
         )}
         <nav aria-label="Find it elsewhere" class="mt-4">
           <ul class="flex flex-wrap gap-2">
-            {links.map(({ name, url }) => (
+            {links.map(({ name, url, rating }) => (
               <li>
                 <a
                   href={url}
@@ -141,6 +233,11 @@ const jsonLd = [
                 >
                   {ICONS[name] && <BrandIcon icon={ICONS[name]} />}
                   {name}
+                  {rating && (
+                    <span class="text-muted-foreground tabular-nums">
+                      {rating}
+                    </span>
+                  )}
                 </a>
               </li>
             ))}

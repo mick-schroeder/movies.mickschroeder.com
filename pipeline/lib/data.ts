@@ -3,6 +3,8 @@ import type {
   Catalog,
   CatalogMovie,
   ListMovie,
+  LogEntry,
+  MovieRatings,
   RankDay,
   Scores,
 } from "../../src/lib/types.ts"
@@ -15,12 +17,14 @@ export interface Data {
   rankings: RankDay[]
   catalog: Catalog
   scores: Scores
+  log: LogEntry[]
 }
 
 export const FILES = {
   rankings: "data/rankings.json",
   catalog: "data/movies.json",
   scores: "data/scores.json",
+  log: "data/log.json",
 } as const
 
 /** A night's public list: best-pictures-YYYYMMDD.json, like Steven Lu's movies-YYYYMMDD.json. */
@@ -37,19 +41,25 @@ async function download<T>(path: string): Promise<T | null> {
 
 // Downloads the data from the live site. If it isn't there, returns null when
 // `allowMissing` is set and throws otherwise, so a bad download can't replace
-// the history with nothing.
+// the history with nothing. The log may be missing: it began after the rest.
 export async function load({ allowMissing = false } = {}) {
-  const [rankings, catalog, scores] = await Promise.all([
+  const [rankings, catalog, scores, log] = await Promise.all([
     download<RankDay[]>(FILES.rankings),
     download<Catalog>(FILES.catalog),
     download<Scores>(FILES.scores),
+    download<LogEntry[]>(FILES.log),
   ])
-  if (rankings && catalog && scores) return { rankings, catalog, scores }
+  if (rankings && catalog && scores)
+    return { rankings, catalog, scores, log: log ?? [] }
   if (allowMissing && !rankings) return null
   throw new Error(
     `${config.SITE_URL}/data/ is missing a file (first run? use --new-history)`
   )
 }
+
+/** The latest list this site made itself, or none before its first night. */
+export const latestList = ({ rankings }: Data): number[] =>
+  rankings.findLast((night) => night.source !== "stevenlu")?.ids ?? []
 
 // Records `movies` (best first) as the standings for `date`, refreshes their details,
 // and keeps tonight's standing scores. A rerun on the same date replaces it.
@@ -69,6 +79,7 @@ export function addNight(
     rankings: rankings.toSorted((a, b) => a.date.localeCompare(b.date)),
     catalog,
     scores,
+    log: data.log,
   }
 }
 
@@ -77,6 +88,15 @@ export function catalogMovie(movie: Movie): CatalogMovie {
   const { title, imdb_id, poster_url, release_date, links } = movie
   const { backdrop_url = null, genres = [], runtime = null } = movie
   const { trailer_url = null } = movie
+  const ratings: MovieRatings = Object.fromEntries(
+    Object.entries({
+      imdb: movie.imdb_rating,
+      letterboxd: movie.letterboxd_rating,
+      rt_critics: movie.rt_score,
+      rt_audience: movie.rt_audience_score,
+      metacritic: movie.metacritic_score,
+    }).filter(([, value]) => value != null)
+  )
   return {
     title,
     imdb_id: imdb_id!,
@@ -87,6 +107,7 @@ export function catalogMovie(movie: Movie): CatalogMovie {
     runtime,
     trailer_url,
     ...(links && Object.keys(links).length && { links }),
+    ...(Object.keys(ratings).length && { ratings }),
   }
 }
 
@@ -124,15 +145,32 @@ const schema = z.object({
           metacritic: z.url().optional(),
         })
         .optional(),
+      ratings: z
+        .object({
+          imdb: z.number().min(0).max(10).optional(),
+          letterboxd: z.number().min(0).max(10).optional(),
+          rt_critics: z.number().min(0).max(100).optional(),
+          rt_audience: z.number().min(0).max(100).optional(),
+          metacritic: z.number().min(0).max(100).optional(),
+        })
+        .optional(),
     })
   ),
   scores: z.record(z.string(), z.number()),
+  log: z.array(
+    z.object({
+      date: z.iso.date(),
+      id: z.int(),
+      event: z.enum(["added", "removed"]),
+      text: z.string().min(1).nullable(),
+    })
+  ),
 })
 
 // Throws if the data isn't safe to publish
 export function validate(data: Data) {
   const result = schema
-    .superRefine(({ rankings, catalog }, ctx) => {
+    .superRefine(({ rankings, catalog, log }, ctx) => {
       const error = (message: string) =>
         ctx.addIssue({ code: "custom", message })
       rankings.forEach(({ date, ids }, i) => {
@@ -143,6 +181,10 @@ export function validate(data: Data) {
           if (!catalog[id]) error(`${date} has id ${id} with no movie details`)
         }
       })
+      for (const { date, id } of log) {
+        if (!catalog[id])
+          error(`the log for ${date} has id ${id} with no movie details`)
+      }
     })
     .safeParse(data)
 

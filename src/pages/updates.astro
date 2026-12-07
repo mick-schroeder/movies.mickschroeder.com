@@ -1,0 +1,67 @@
+---
+// The list's update log: what the AI curator added and removed each night, and why
+import { MovieList } from "@/components/movie-list"
+import { SiteTitle } from "@/components/site/site-title"
+import { Marker, MarkerContent } from "@/components/ui/marker"
+import { SITE } from "@/consts"
+import Layout from "@/layouts/base.astro"
+import { moviePath } from "@/lib/links"
+import { getHistory, getUpdates } from "@/lib/movies"
+import { formatDate } from "@/lib/ridgeline"
+import type { LogEntry } from "@/lib/types"
+import { genreLabel } from "@/lib/utils"
+
+const { catalog } = await getHistory()
+const updates = await getUpdates()
+
+const item = ({ id, text }: LogEntry) => {
+  const { title, poster_url, genres } = catalog[id]!
+  return {
+    id: String(id),
+    title,
+    poster_url,
+    href: moviePath({ id, title }),
+    badge: null,
+    genres: genreLabel(genres, 2),
+    note: text,
+  }
+}
+const description = "What joined the list, what left, and why."
+---
+
+<Layout title={`Updates · ${SITE.title}`} {description}>
+  <div class="px-4 pb-6 sm:px-6">
+    <SiteTitle owner={null} title="Updates" {description} />
+    <p class="mt-4 max-w-3xl text-muted-foreground">
+      The AI curator looks over the list every night, and changes it only when
+      it has a better pick.{" "}
+      <a href="/about/#how" class="underline hover:no-underline">
+        How it works
+      </a>
+    </p>
+  </div>
+
+  <div class="flex max-w-3xl flex-col gap-12 px-4 pt-6 pb-6 sm:px-6">
+    {updates.length === 0 && <p>No changes yet.</p>}
+    {updates.map(({ date, first, added, removed }) => (
+      <section aria-label={formatDate(date)} class="flex flex-col gap-6">
+        <Marker variant="separator">
+          <MarkerContent>
+            <time datetime={date}>{formatDate(date)}</time>
+          </MarkerContent>
+        </Marker>
+        {[
+          { label: first ? "The first list" : "Added", entries: added },
+          { label: "Removed", entries: removed },
+        ]
+          .filter(({ entries }) => entries.length > 0)
+          .map(({ label, entries }) => (
+            <>
+              <p class="text-muted-foreground">{label}</p>
+              <MovieList movies={entries.map(item)} label={label} />
+            </>
+          ))}
+      </section>
+    ))}
+  </div>
+</Layout>

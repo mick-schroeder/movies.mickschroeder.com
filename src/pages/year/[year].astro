@@ -1,6 +1,6 @@
 ---
 // One year's best-pictures-YYYY.json, a permanent page per year
-import { SITE } from "@/consts"
+import { FIRST_OWN_NIGHT, SITE } from "@/consts"
 import Standings from "@/layouts/standings.astro"
 import { getYearList, getYears } from "@/lib/movies"
 
@@ -9,12 +9,17 @@ export function getStaticPaths() {
 }
 
 const { year } = Astro.params as { year: `${number}` }
+// Earlier years are ordered by Steven Lu's nightly lists
+const source =
+  Number(year) >= FIRST_OWN_NIGHT.getUTCFullYear()
+    ? "ranked by an AI curator"
+    : "from Steven Lu’s nightly lists"
 const listed = await getYearList(Number(year))
 ---
 
 <Standings
   title={`Best movies of ${year} · ${SITE.title}`}
-  description={`The best movies of ${year}, ranked by an AI critic.`}
+  description={`The best movies of ${year}, ${source}.`}
   choice={year}
   listed={listed}
   listName={`The best movies of ${year}`}

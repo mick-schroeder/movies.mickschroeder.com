@@ -16,17 +16,18 @@ interface TmdbPage {
   total_pages: number
 }
 
-export interface TmdbDetails {
-  id: number
-  title: string
+export interface TmdbDetails extends TmdbMovie {
   imdb_id: string | null
-  poster_path: string | null
-  backdrop_path: string | null
-  release_date?: string
+  overview: string
   revenue: number
+  production_companies: { name: string }[]
   runtime: number | null
   genres: { id: number; name: string }[]
   videos: { results: TmdbVideo[] }
+  credits: {
+    cast: { name: string }[]
+    crew: { name: string; job: string }[]
+  }
 }
 
 interface TmdbVideo {
@@ -86,6 +87,12 @@ export function trailerUrl(details: TmdbDetails) {
   return best ? `https://www.youtube.com/watch?v=${best.key}` : null
 }
 
+/** The movie's directors, usually one. */
+export const directors = (details: TmdbDetails) =>
+  details.credits.crew
+    .filter((person) => person.job === "Director")
+    .map((person) => person.name)
+
 const formatMovie = (movie: TmdbMovie): Movie => ({
   id: movie.id,
   title: movie.title,
@@ -97,11 +104,14 @@ const formatMovie = (movie: TmdbMovie): Movie => ({
 
 const isoDate = (date: Date) => date.toISOString().slice(0, 10)
 
-function discover(page: number) {
-  const today = new Date()
-  const from = new Date(today)
+/** The earliest release date that still counts, DAYS_BACK days ago. */
+function oldestRelease() {
+  const from = new Date()
   from.setUTCDate(from.getUTCDate() - config.DAYS_BACK)
+  return isoDate(from)
+}
 
+function discover(page: number) {
   return request<TmdbPage>("/discover/movie", {
     sort_by: "popularity.desc",
     "vote_count.gte": config.MIN_VOTES_ALL_LISTS,
@@ -109,8 +119,8 @@ function discover(page: number) {
     page,
     language: "en-US",
     region: "US",
-    "primary_release_date.gte": isoDate(from),
-    "primary_release_date.lte": isoDate(today),
+    "primary_release_date.gte": oldestRelease(),
+    "primary_release_date.lte": isoDate(new Date()),
   })
 }
 
@@ -128,8 +138,14 @@ export async function getMovies(): Promise<Movie[]> {
 
 export function getMovie(id: number) {
   return request<TmdbDetails>(`/movie/${id}`, {
-    append_to_response: "videos",
+    append_to_response: "videos,credits",
   })
+}
+
+/** One movie as getMovies() returns it, or null if it's over DAYS_BACK days old. */
+export async function getRecentMovie(id: number): Promise<Movie | null> {
+  const movie = formatMovie(await getMovie(id))
+  return (movie.release_date ?? "") >= oldestRelease() ? movie : null
 }
 
 /** The TMDB id for an IMDb id, or null if TMDB doesn't know it. */

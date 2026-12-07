@@ -1,7 +1,7 @@
 export const SITE = {
   title: "Best Pictures",
   description:
-    "The best movies of the past 12 months, ranked every night by an AI critic.",
+    "The 25 best movies of the past 12 months, picked by an AI curator.",
   url: "https://movies.mickschroeder.com",
   code: "https://github.com/mick-schroeder/movies.mickschroeder.com",
 }

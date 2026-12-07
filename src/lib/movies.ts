@@ -5,7 +5,13 @@ import { join } from "node:path"
 import { FIRST_YEAR, SITE } from "@/consts"
 import { moviePath } from "@/lib/links"
 import { RUNOUT_DAYS, type Ridge, ridges, yearSpan } from "@/lib/ridgeline"
-import type { Catalog, CatalogMovie, ListMovie, RankDay } from "@/lib/types"
+import type {
+  Catalog,
+  CatalogMovie,
+  ListMovie,
+  LogEntry,
+  RankDay,
+} from "@/lib/types"
 
 /** A published file, or null if neither public/ nor the live site has it. */
 async function load<T>(name: string): Promise<T | null> {
@@ -42,6 +48,33 @@ export function getHistory() {
     catalog: catalog ?? {},
   }))
   return history
+}
+
+let log: Promise<LogEntry[]> | undefined
+/** What the AI curator added and removed, oldest first (empty before the first night). */
+export function getLog(): Promise<LogEntry[]> {
+  log ??= load<LogEntry[]>("data/log.json").then((entries) => entries ?? [])
+  return log
+}
+
+/** The AI curator's latest note on each movie that has one, by tmdb id. */
+export async function getNotes() {
+  const notes = new Map<number, { date: string; text: string }>()
+  for (const { id, event, date, text } of await getLog()) {
+    if (event === "added" && text) notes.set(id, { date, text })
+  }
+  return notes
+}
+
+/** Each night the list changed, newest first. The oldest is the first list. */
+export async function getUpdates() {
+  const nights = Map.groupBy(await getLog(), ({ date }) => date)
+  return [...nights].toReversed().map(([date, entries], i) => ({
+    date,
+    first: i === nights.size - 1,
+    added: entries.filter(({ event }) => event === "added"),
+    removed: entries.filter(({ event }) => event === "removed"),
+  }))
 }
 
 const spans = new Map<string, Promise<SpanRidges>>()
@@ -85,12 +118,14 @@ export function getYears(): number[] {
 /** A year's list (best-pictures-YYYY.json), best first, as its page lists it. */
 export async function getYearList(year: number) {
   const list = (await load<ListMovie[]>(`best-pictures-${year}.json`)) ?? []
+  const notes = await getNotes()
   return list.map((movie) => ({
     id: movie.tmdb_id,
     title: movie.title,
     poster_url: movie.poster_url ?? null,
     genres: movie.genres,
     href: moviePath({ id: movie.tmdb_id, title: movie.title }),
+    note: notes.get(movie.tmdb_id)?.text ?? null,
   }))
 }
 

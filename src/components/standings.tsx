@@ -1,4 +1,4 @@
-// The year's standings, as a chart or as posters, under one set of filters.
+// The year's standings, as a chart, a list or posters, under one set of filters.
 // The chart is a ridgeline, one ridge per movie (data/rankings.json), drawn
 // edge to edge. A ridge's height each night is how high the movie ranked (#1
 // tallest, off the list flat; squared so the top spots stand out), smoothed over
@@ -14,6 +14,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   LayoutGrid,
+  List,
 } from "lucide-react"
 import {
   type MouseEvent,
@@ -23,7 +24,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react"
-import { type Poster, Posters } from "@/components/posters"
+import { type ListItem, MovieList } from "@/components/movie-list"
+import { Posters } from "@/components/posters"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -313,11 +315,14 @@ export interface ListedMovie {
   poster_url: string | null
   genres: string[]
   href: string
+  /** Why it's on the list, from the AI curator, if it has a note. */
+  note: string | null
 }
 
-// Two ways to see the same list, on the same page; the visitor's pick is remembered
+// Three ways to see the same list, on the same page; the visitor's pick is remembered
 const VIEWS = [
   { value: "chart", label: "Plot", Icon: ChartArea },
+  { value: "list", label: "List", Icon: List },
   { value: "posters", label: "Posters", Icon: LayoutGrid },
 ] as const
 type ViewName = (typeof VIEWS)[number]["value"]
@@ -350,7 +355,7 @@ export function Standings({
   // Each order has a natural direction (best first, latest added first, A to Z); this flips it
   const [reversed, setReversed] = useState(false)
   // The chart's data once the history loads: none for this period yet, or it
-  // couldn't be fetched (the posters still show the page's list)
+  // couldn't be fetched (the list and posters still show the page's list)
   const [loaded, setLoaded] = useState<View | "empty" | "failed">()
   const data = typeof loaded === "object" ? loaded : null
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -440,9 +445,10 @@ export function Standings({
   if (backdrop && ready.includes(backdrop) && onScreen !== backdrop)
     setOnScreen(backdrop)
 
-  // Before the history loads (and on the server), posters are the page's list.
+  // For the list and posters. Before the history loads (and on the server), the page's list.
   // Kept between highlights, which re-render this.
-  const posters = useMemo((): Poster[] => {
+  const items = useMemo((): ListItem[] => {
+    const notes = new Map(listed.map(({ id, note }) => [String(id), note]))
     return data
       ? rows(data, order, reversed).movies.map((movie) => ({
           id: movie.id,
@@ -451,6 +457,7 @@ export function Standings({
           href: moviePath(movie),
           badge: badge(movie, order),
           genres: genreLabel(data.data.movies[movie.id]?.genres, 2),
+          note: notes.get(movie.id) ?? null,
         }))
       : listed.map((movie, i) => ({
           ...movie,
@@ -460,7 +467,7 @@ export function Standings({
         }))
   }, [data, order, reversed, listed])
 
-  const items: { value: Choice; label: string }[] = [
+  const choices: { value: Choice; label: string }[] = [
     { value: CURRENT, label: "Current" },
     ...years.map((y) => ({ value: `${y}` as const, label: String(y) })),
   ]
@@ -509,11 +516,11 @@ export function Standings({
             <DropdownMenuTrigger
               render={<Button variant="outline" aria-label="Time period" />}
             >
-              {items.find((item) => item.value === choice)?.label}
+              {choices.find((item) => item.value === choice)?.label}
               <ChevronDownIcon data-icon="inline-end" />
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              {items.map((item) => (
+              {choices.map((item) => (
                 <DropdownMenuItem
                   key={item.value}
                   render={
@@ -566,7 +573,7 @@ export function Standings({
           ) : loaded === "failed" ? (
             <Empty className="py-32">
               <EmptyDescription>
-                Couldn’t load the plot. Try Posters, or reload the page.
+                Couldn’t load the plot. Try List or Posters, or reload the page.
               </EmptyDescription>
             </Empty>
           ) : (
@@ -630,12 +637,33 @@ export function Standings({
             </div>
           )}
         </TabsContent>
+        {/* Kept in the page when hidden, so search engines can read it */}
+        <TabsContent value="list" keepMounted className="text-base">
+          {loaded === "empty" ? (
+            noRankings
+          ) : (
+            <div className="max-w-3xl px-4 pt-10 sm:px-6">
+              {listed.some((movie) => movie.note) && (
+                <p className="mb-8 text-sm text-muted-foreground">
+                  Notes by the AI curator.{" "}
+                  <a
+                    href="/about/#how"
+                    className="underline hover:no-underline"
+                  >
+                    How it works
+                  </a>
+                </p>
+              )}
+              <MovieList movies={items} label="Movies, in the chosen order" />
+            </div>
+          )}
+        </TabsContent>
         <TabsContent value="posters" className="text-base">
           {loaded === "empty" ? (
             noRankings
           ) : (
             <Posters
-              movies={posters}
+              movies={items}
               label="Movies, in the chosen order"
               className="grid-cols-2 px-4 pt-10 sm:grid-cols-3 sm:px-6 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
             />

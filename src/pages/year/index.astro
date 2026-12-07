@@ -1,7 +1,7 @@
 ---
 // Every year's page, newest first, each with its top movies
 import { Posters } from "@/components/posters"
-import { SITE } from "@/consts"
+import { FIRST_OWN_NIGHT, SITE } from "@/consts"
 import Layout from "@/layouts/base.astro"
 import { getYearList, getYears } from "@/lib/movies"
 import { genreLabel } from "@/lib/utils"
@@ -14,7 +14,7 @@ const years = await Promise.all(
     movies: (await getYearList(year)).slice(0, TOP),
   }))
 )
-const description = "The best movies of every year, ranked by an AI critic."
+const description = `The best movies of every year, ranked by an AI curator since ${FIRST_OWN_NIGHT.getUTCFullYear()} and from Steven Lu’s nightly lists before that.`
 const jsonLd = [
   {
     "@type": "ItemList",

@@ -1,3 +1,13 @@
+## 2026-12-07
+
+* The AI curator now decides what's on the list, instead of the 25 highest scores. Each night it looks over its list beside the best movies not on it, and swaps one only for a clearly better pick, at most three a night. Movies still leave once they're a year old. The nightly scores now only set the order and which movies it considers.
+* Every change is logged in `data/log.json`: a short note on each movie that joins (why it's there and who it's for) and why each one left. Notes show on the movie's page and in the new List view.
+* New `/updates/` page: the AI curator's log, newest first. The home page shows the latest change.
+* The standings have a List view beside Plot and Posters: every movie with the AI curator's note.
+* Movie pages show each movie's IMDb, Letterboxd, Rotten Tomatoes and Metacritic ratings on their links, from the last night it was ranked.
+* The site says "AI curator" instead of "AI critic", and year pages before 2026 credit Steven Lu's lists, which they're ordered by.
+* Movie pages have better search descriptions, structured data (genres, runtime, breadcrumbs), poster alt text and a social card from the movie's backdrop.
+
 ## 2026-12-06
 
 * A movie now joins the scoring with at least 500 TMDB votes **or** 15,000 IMDb votes (was TMDB only). TMDB's count lags far behind for some movies, like Wicker (132 TMDB votes, 15,000 on IMDb, 280,000 on Letterboxd). The TMDB search now starts at 25 votes (was 250) so those movies are found.

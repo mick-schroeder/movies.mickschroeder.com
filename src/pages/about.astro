@@ -10,16 +10,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { LIST_SIZE, SITE } from "@/consts"
+import { FIRST_OWN_NIGHT, LIST_SIZE, SITE } from "@/consts"
 import Layout from "@/layouts/base.astro"
 import { getMovies, getYears } from "@/lib/movies"
 import { moviePath } from "@/lib/links"
 import lists from "../../pipeline/lists.json"
 
 const description =
-  "How the AI critic ranks the best movies, and the lists as JSON feeds."
+  "How the AI curator picks the best movies, and the lists as JSON feeds."
 const years = getYears()
-const prompt = `${SITE.code}/blob/main/pipeline/prompts/rank-movies.md`
+const prompts = `${SITE.code}/tree/main/pipeline/prompts`
 const link = "underline hover:no-underline"
 
 // The lists pnpm sync:lists keeps on other sites, for the years that have a page
@@ -40,8 +40,8 @@ const top = (await getMovies()).find((movie) => movie.current === 1)
       About
     </h1>
     <p class="mt-4 max-w-3xl text-xl font-medium text-balance text-muted-foreground sm:text-2xl">
-      An AI critic re-ranks the past 12 months of movies every night. Here’s
-      how, and how to use the lists.
+      An AI curator keeps a list of the {LIST_SIZE} best movies of the past 12
+      months. Here’s how, and how to use the lists.
     </p>
   </div>
 
@@ -90,24 +90,39 @@ const top = (await getMovies()).find((movie) => movie.current === 1)
           box office.
         </li>
         <li>
-          The AI critic scores each movie from 0 to 100 on how strongly it would
-          recommend it to a friend tonight. It trusts ratings with more votes,
-          favors movies people are watching, and won’t mark down a crowd-pleaser
-          just because critics panned it.
+          The AI curator scores each movie from 0 to 100 on how strongly it
+          would recommend it to a friend tonight. It trusts ratings with more
+          votes, favors movies people are watching, and won’t mark down a
+          crowd-pleaser just because critics panned it.
         </li>
         <li>
-          Rankings move steadily: tonight’s score counts for a quarter of a
-          movie’s standing, and the night before for the rest. The top{" "}
-          {LIST_SIZE} make the list.
+          The scores set the order of the list. They move steadily: tonight’s
+          counts for a quarter of a movie’s standing, and the night before for
+          the rest.
+        </li>
+        <li>
+          Then the curator looks over its list beside the best movies not on it.
+          It swaps one only for a clearly better pick, so most nights nothing
+          changes. A movie leaves once it’s a year old, and the curator picks
+          what takes its place.
+        </li>
+        <li>
+          Every change goes in the{" "}
+          <a href="/updates/" class={link}>
+            updates
+          </a>
+          , with a note on why each movie joined and who it’s for, and why the
+          other one left.
         </li>
         <li>
           Each year’s list ranks the movies released that year by how they did
-          on the nightly lists.
+          on the nightly lists. Years before {FIRST_OWN_NIGHT.getUTCFullYear()}{" "}
+          use Steven Lu’s lists.
         </li>
       </ol>
       <p class="text-muted-foreground">
-        The AI critic’s{" "}
-        <a href={prompt} target="_blank" rel="noopener" class={link}>
+        The AI curator is Claude, a model made by Anthropic. Its{" "}
+        <a href={prompts} target="_blank" rel="noopener" class={link}>
           instructions
         </a>{" "}
         and all the{" "}

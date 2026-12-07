@@ -1,6 +1,6 @@
 # Best Pictures
 
-The best movies of the past 12 months, ranked every night by an AI critic.
+The 25 best movies of the past 12 months, picked by an AI curator.
 
 This started as a fork of [sjlu/popular-movies](https://github.com/sjlu/popular-movies)
 by Steven Lu. `best-pictures.json` keeps **the same JSON format**, so anything that read the
@@ -49,29 +49,35 @@ The site keeps its own working data under `data/`. It isn't a contract and may c
 | File                 | Contents                                                                                                                            |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `data/rankings.json` | Every night's TMDB ids, best first, oldest night first; Steven Lu's nights have `"source": "stevenlu"`                              |
-| `data/movies.json`   | Every movie that has been in the standings, by TMDB id: title, IMDb id, poster, release date, genres, runtime, trailer              |
+| `data/movies.json`   | Every movie that has been in the standings, by TMDB id: title, IMDb id, poster, release date, genres, runtime, trailer, ratings     |
 | `data/scores.json`   | Each movie's standing score after the latest night, which tomorrow's ranking starts from; a movie that left the pool keeps its last |
+| `data/log.json`      | What the AI curator added and removed, oldest first, with its note on each movie added and why each one left                        |
 
 ## How it works
 
 The repo is one Astro + shadcn site with the data pipeline as a build step:
 
 ```
-pipeline/   nightly data: TMDB + MDBList + AI scoring -> public/best-pictures*.json, public/data/
+pipeline/   nightly data: TMDB + MDBList + AI curator -> public/best-pictures*.json, public/data/
 src/        the site (Astro pages, React islands, shadcn components)
 public/     static files copied as-is (llms.txt, robots.txt, and the latest data once built)
 ```
 
 1. `pnpm build:data` ([`pipeline/build.ts`](pipeline/build.ts)) does the work:
-   - History - Downloads `data/` (rankings, movie details, scores) from the live site.
-   - Gather - Gets movies from TMDB first released in the last 365 days (re-releases of older movies are left out).
+   - History - Downloads `data/` (rankings, movie details, scores, log) from the live site.
+   - Gather - Gets movies from TMDB first released in the last 365 days (re-releases of older movies are left out). Movies on the list are looked up directly if the search misses them.
    - Enrich - Adds ratings from MDBList.
    - Score - The AI scores every movie with at least 500 TMDB votes or 15,000 IMDb votes from 0 to 100.
    - Rank - Each movie's standing score becomes 25% tonight's score and 75% last night's
-     standing (`SMOOTHING` in `pipeline/config.ts`); a new movie starts at its first score. The top 25
-     are tonight's standings.
+     standing (`SMOOTHING` in `pipeline/config.ts`); a new movie starts at its first score. This sets the
+     order of the list, but not which movies are on it.
+   - Edit - The list starts as last night's, minus movies that turned a year old. The AI curator sees it, the 15
+     highest-scored movies off it and its own recent log, fills any open spots, and swaps up to three movies if it has clearly
+     better picks ([`edit-list.md`](pipeline/prompts/edit-list.md)). Most nights nothing changes. The code skips any change that breaks the rules, and if
+     this step fails nothing is swapped and open spots go to the highest-scored movies.
+   - Notes - The AI curator writes a short note on each movie that joined ([`curator-notes.md`](pipeline/prompts/curator-notes.md)). If this step fails the lists still go out, and the notes are written the next night.
    - Write - Checks everything, then writes `best-pictures.json`, every night's `best-pictures-YYYYMMDD.json`, every `best-pictures-YYYY.json` and `data/` to `public/`.
-2. `pnpm build` builds the site into `dist/`: the current standings (`/`), a page for each year (`/year/{year}/`) and one listing them (`/year/`), an about page with the JSON feeds (`/about/`), and a page for
+2. `pnpm build` builds the site into `dist/`: the current standings (`/`), a page for each year (`/year/{year}/`) and one listing them (`/year/`), the AI curator's log of what joined and left, and why (`/updates/`), an about page with the JSON feeds (`/about/`), and a page for
    every movie that has been in the standings (`/title/{tmdb_id}-{title}/`): its year as a short joyplot of the movies that joined around it, its own ridge in bold
    and its release, first, best and latest nights pinned on it, plus links to TMDB, IMDb, Letterboxd, MDBList, Rotten Tomatoes, Metacritic and Trakt.
    Without `public/best-pictures.json` (local dev, CI) it uses the live file instead.
@@ -93,7 +99,7 @@ public/     static files copied as-is (llms.txt, robots.txt, and the latest data
      `POST https://api.themoviedb.org/4/auth/request_token`, approve it at
      `https://www.themoviedb.org/auth/access?request_token=...`, then
      `POST https://api.themoviedb.org/4/auth/access_token` with `{"request_token": "..."}`.
-5. The ranking instructions are in [`pipeline/prompts/rank-movies.md`](pipeline/prompts/rank-movies.md).
+5. The AI's instructions are in [`pipeline/prompts/`](pipeline/prompts/): `rank-movies.md` (scoring), `edit-list.md` and `curator-notes.md`.
 
 ## Deploy
 

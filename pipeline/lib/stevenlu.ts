@@ -79,7 +79,6 @@ export async function backfill(
   const catalog: Catalog = {}
   for (const [id, imdbId] of imdbIds) {
     const details = await tmdb.getMovie(id)
-    const links = ratings[id]?.links
     catalog[id] = catalogMovie({
       id,
       title: details.title,
@@ -90,7 +89,7 @@ export async function backfill(
       genres: tmdb.genreSlugs(details),
       runtime: details.runtime || null,
       trailer_url: tmdb.trailerUrl(details),
-      ...(links && { links }),
+      ...ratings[id],
     })
   }
 
