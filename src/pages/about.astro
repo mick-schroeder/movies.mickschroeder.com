@@ -20,7 +20,7 @@ const description =
   "How the AI critic ranks the best movies, and the lists as JSON feeds."
 const years = getYears()
 const prompt = `${SITE.code}/blob/main/pipeline/prompts/rank-movies.md`
-const link = "underline hover:text-primary"
+const link = "underline hover:no-underline"
 
 // The lists pnpm sync:lists keeps on other sites, for the years that have a page
 const followLists = Object.entries(lists)

@@ -7,19 +7,6 @@
      Windows swaps in Arial for it. */
   --font-sans: "Helvetica Neue", var(--font-inter-tight);
   --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -31,6 +18,16 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-brand-news: var(--brand-news);
+  --color-brand-news-foreground: var(--brand-news-foreground);
+  --color-brand-movies: var(--brand-movies);
+  --color-brand-movies-foreground: var(--brand-movies-foreground);
+  --color-brand-cite: var(--brand-cite);
+  --color-brand-cite-foreground: var(--brand-cite-foreground);
+  --color-brand-potato: var(--brand-potato);
+  --color-brand-potato-foreground: var(--brand-potato-foreground);
   --color-primary: var(--primary);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
@@ -47,9 +44,25 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Black and white like a cinema screen, emerald only for small accents */
+/* Black and white, like a cinema screen and the site's icon */
 :root {
   color-scheme: dark;
+  /* The mick schroeder palette, the same on every site: each colour
+     comes from that site's icon, except cite's: its pink looks like an error */
+  --brand: #34d399;
+  --brand-foreground: #022c22;
+  --brand-news: #33abff;
+  --brand-news-foreground: #04202f;
+  --brand-movies: #f5f5f4;
+  --brand-movies-foreground: #1c1917;
+  --brand-cite: #34d399;
+  --brand-cite-foreground: #022c22;
+  --brand-potato: #eab994;
+  --brand-potato-foreground: #25160f;
+  /* This site's accent, the only colour that differs between sites */
+  --primary: var(--brand-movies);
+  --primary-foreground: var(--brand-movies-foreground);
+  /* The rest of the shared scheme */
   --card-foreground: oklch(0.985 0.001 106.423);
   --popover: oklch(0.216 0.006 56.043);
   --popover-foreground: oklch(0.985 0.001 106.423);
@@ -63,24 +76,9 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.553 0.013 58.071);
-  --chart-1: oklch(0.845 0.143 164.978);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.596 0.145 163.225);
-  --chart-4: oklch(0.508 0.118 165.612);
-  --chart-5: oklch(0.432 0.095 166.913);
-  --sidebar: oklch(0.216 0.006 56.043);
-  --sidebar-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-primary: oklch(0.696 0.17 162.48);
-  --sidebar-primary-foreground: oklch(0.262 0.051 172.552);
-  --sidebar-accent: oklch(0.268 0.007 34.298);
-  --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.553 0.013 58.071);
   --background: #000;
   --card: #000;
   --foreground: #f5f5f4;
-  --primary: #34d399;
-  --primary-foreground: #022c22;
 }
 
 @layer base {
@@ -160,6 +158,10 @@
   }
   .standings-chart .ridge .release {
     fill: var(--foreground);
+  }
+  /* The accent is white too, so the other lines dim to make it stand out */
+  .standings-chart:has(.ridge.on) .ridge:not(.on) path.line {
+    stroke: color-mix(in srgb, var(--foreground) 45%, var(--background));
   }
   .standings-chart .ridge.on path.line {
     stroke: var(--primary);

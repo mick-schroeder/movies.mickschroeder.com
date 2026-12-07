@@ -167,7 +167,7 @@ It runs Prettier, ESLint, `astro check` and the tests (the TMDB/MDBList tests ru
 This repo is the template for Mick Schroeder's other sites:
 
 - [Astro](https://astro.build) static output, React islands only where something is interactive
-- [shadcn/ui](https://ui.shadcn.com) Luma style on Base UI, black and white with emerald accents, Lucide icons, Helvetica (Inter Tight where it isn’t installed)
+- [shadcn/ui](https://ui.shadcn.com) Luma style on Base UI, black and white like its icon, Lucide icons, Helvetica (Inter Tight where it isn’t installed)
 - TypeScript everywhere; Node runs `pipeline/` and `test/` directly (type stripping)
 - Pieces meant to be shared across sites live in `src/components/site/`
 - `.mcp.json` adds the Astro Docs and shadcn MCP servers for AI coding agents

@@ -49,7 +49,7 @@ export function Posters({
               )}
             </div>
             <div>
-              <div className="leading-snug font-medium group-hover:text-primary">
+              <div className="leading-snug font-medium underline-offset-4 group-hover:underline">
                 {movie.title}
               </div>
               <div className="text-sm text-muted-foreground">
