@@ -3,8 +3,8 @@ import type {
   Catalog,
   CatalogMovie,
   ListMovie,
+  LogEntry,
   MovieRatings,
-  Note,
   RankDay,
   Scores,
 } from "../../src/lib/types.ts"
@@ -17,14 +17,14 @@ export interface Data {
   rankings: RankDay[]
   catalog: Catalog
   scores: Scores
-  notes: Note[]
+  log: LogEntry[]
 }
 
 export const FILES = {
   rankings: "data/rankings.json",
   catalog: "data/movies.json",
   scores: "data/scores.json",
-  notes: "data/notes.json",
+  log: "data/log.json",
 } as const
 
 /** A night's public list: best-pictures-YYYYMMDD.json, like Steven Lu's movies-YYYYMMDD.json. */
@@ -41,21 +41,25 @@ async function download<T>(path: string): Promise<T | null> {
 
 // Downloads the data from the live site. If it isn't there, returns null when
 // `allowMissing` is set and throws otherwise, so a bad download can't replace
-// the history with nothing. The notes may be missing: they began after the rest.
+// the history with nothing. The log may be missing: it began after the rest.
 export async function load({ allowMissing = false } = {}) {
-  const [rankings, catalog, scores, notes] = await Promise.all([
+  const [rankings, catalog, scores, log] = await Promise.all([
     download<RankDay[]>(FILES.rankings),
     download<Catalog>(FILES.catalog),
     download<Scores>(FILES.scores),
-    download<Note[]>(FILES.notes),
+    download<LogEntry[]>(FILES.log),
   ])
   if (rankings && catalog && scores)
-    return { rankings, catalog, scores, notes: notes ?? [] }
+    return { rankings, catalog, scores, log: log ?? [] }
   if (allowMissing && !rankings) return null
   throw new Error(
     `${config.SITE_URL}/data/ is missing a file (first run? use --new-history)`
   )
 }
+
+/** The latest list this site made itself, or none before its first night. */
+export const latestList = ({ rankings }: Data): number[] =>
+  rankings.findLast((night) => night.source !== "stevenlu")?.ids ?? []
 
 // Records `movies` (best first) as the standings for `date`, refreshes their details,
 // and keeps tonight's standing scores. A rerun on the same date replaces it.
@@ -75,7 +79,7 @@ export function addNight(
     rankings: rankings.toSorted((a, b) => a.date.localeCompare(b.date)),
     catalog,
     scores,
-    notes: data.notes,
+    log: data.log,
   }
 }
 
@@ -153,15 +157,20 @@ const schema = z.object({
     })
   ),
   scores: z.record(z.string(), z.number()),
-  notes: z.array(
-    z.object({ id: z.int(), date: z.iso.date(), text: z.string().min(1) })
+  log: z.array(
+    z.object({
+      date: z.iso.date(),
+      id: z.int(),
+      event: z.enum(["added", "removed"]),
+      text: z.string().min(1).nullable(),
+    })
   ),
 })
 
 // Throws if the data isn't safe to publish
 export function validate(data: Data) {
   const result = schema
-    .superRefine(({ rankings, catalog }, ctx) => {
+    .superRefine(({ rankings, catalog, log }, ctx) => {
       const error = (message: string) =>
         ctx.addIssue({ code: "custom", message })
       rankings.forEach(({ date, ids }, i) => {
@@ -172,6 +181,10 @@ export function validate(data: Data) {
           if (!catalog[id]) error(`${date} has id ${id} with no movie details`)
         }
       })
+      for (const { date, id } of log) {
+        if (!catalog[id])
+          error(`the log for ${date} has id ${id} with no movie details`)
+      }
     })
     .safeParse(data)
 

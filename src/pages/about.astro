@@ -17,7 +17,7 @@ import { moviePath } from "@/lib/links"
 import lists from "../../pipeline/lists.json"
 
 const description =
-  "How the AI curator ranks the best movies, and the lists as JSON feeds."
+  "How the AI curator picks the best movies, and the lists as JSON feeds."
 const years = getYears()
 const prompts = `${SITE.code}/tree/main/pipeline/prompts`
 const link = "underline hover:no-underline"
@@ -40,8 +40,8 @@ const top = (await getMovies()).find((movie) => movie.current === 1)
       About
     </h1>
     <p class="mt-4 max-w-3xl text-xl font-medium text-balance text-muted-foreground sm:text-2xl">
-      An AI curator re-ranks the past 12 months of movies every night. Here’s
-      how, and how to use the lists.
+      An AI curator keeps a list of the {LIST_SIZE} best movies of the past 12
+      months. Here’s how, and how to use the lists.
     </p>
   </div>
 
@@ -96,28 +96,32 @@ const top = (await getMovies()).find((movie) => movie.current === 1)
           crowd-pleaser just because critics panned it.
         </li>
         <li>
-          Rankings move steadily: tonight’s score counts for a quarter of a
-          movie’s standing, and the night before for the rest. The top{" "}
-          {LIST_SIZE} make the list.
+          The scores set the order of the list. They move steadily: tonight’s
+          counts for a quarter of a movie’s standing, and the night before for
+          the rest.
+        </li>
+        <li>
+          Then the curator looks over its list beside the best movies not on it.
+          It swaps one only for a clearly better pick, so most nights nothing
+          changes. A movie leaves once it’s a year old, and the curator picks
+          what takes its place.
+        </li>
+        <li>
+          Every change goes in the{" "}
+          <a href="/updates/" class={link}>
+            updates
+          </a>
+          , with a note on why each movie joined and who it’s for, and why the
+          other one left.
         </li>
         <li>
           Each year’s list ranks the movies released that year by how they did
           on the nightly lists. Years before {FIRST_OWN_NIGHT.getUTCFullYear()}{" "}
           use Steven Lu’s lists.
         </li>
-        <li>
-          When a movie first makes the list, the AI curator writes a note on why
-          and who it’s for, from its ratings, credits and synopsis. Notes don’t
-          affect the rankings. What joins and leaves is in the{" "}
-          <a href="/updates/" class={link}>
-            updates
-          </a>
-          .
-        </li>
       </ol>
       <p class="text-muted-foreground">
-        The AI curator is Claude, a model made by Anthropic. It hasn’t seen the
-        movies. Its{" "}
+        The AI curator is Claude, a model made by Anthropic. Its{" "}
         <a href={prompts} target="_blank" rel="noopener" class={link}>
           instructions
         </a>{" "}

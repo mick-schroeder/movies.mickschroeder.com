@@ -6,7 +6,7 @@ Write one or two short sentences, like a friend with good taste: plain, dry, wit
 
 The note stays up for good while ranks and ratings change, so leave out numbers and the movie's place on the list.
 
-You haven't seen these movies, and readers know that. Your judgment comes from how critics and audiences received each one, who made it, and its premise. When critics and audiences disagree, say whose side you're on. The synopsis is there so you know what the movie is: nod to the premise if it helps, but don't retell it, and don't review the movie as if you'd watched it.
+Judge each movie by how critics and audiences received it, who made it, and its premise. When critics and audiences disagree, say whose side you're on. The synopsis is there so you know what the movie is: nod to the premise if it helps, but don't retell it.
 
 Reading the ratings:
 

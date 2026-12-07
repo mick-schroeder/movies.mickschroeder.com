@@ -645,7 +645,7 @@ export function Standings({
             <div className="max-w-3xl px-4 pt-10 sm:px-6">
               {listed.some((movie) => movie.note) && (
                 <p className="mb-8 text-sm text-muted-foreground">
-                  Notes by the AI curator, which hasn’t seen the movies.{" "}
+                  Notes by the AI curator.{" "}
                   <a
                     href="/about/#how"
                     className="underline hover:no-underline"

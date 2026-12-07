@@ -7,6 +7,7 @@ import { SITE } from "@/consts"
 import Layout from "@/layouts/base.astro"
 import { movieLinks, moviePath } from "@/lib/links"
 import {
+  getLog,
   getMovies,
   getNotes,
   getStandings,
@@ -89,7 +90,10 @@ const yearPage =
     : null
 
 // Why it's on the list, from the AI curator; movies from before the notes have none
-const note = (await getNotes()).find((note) => note.id === movie.id)
+const note = (await getNotes()).get(movie.id)
+// And why it left, if it has
+const last = (await getLog()).findLast((entry) => entry.id === movie.id)
+const removed = last?.event === "removed" ? last : null
 
 // Its run in words, on the page and as the search description when it has no note:
 // "#2 in the current standings. Peaked at #1 on Aug 3, 2026, with 120 nights ranked since Jul 20, 2026."
@@ -184,6 +188,11 @@ const jsonLd = [
           <p class="mt-3 text-muted-foreground sm:mt-4 sm:text-lg">{details}</p>
         )}
         {note && <p class="mt-3 max-w-prose text-pretty">{note.text}</p>}
+        {removed && (
+          <p class="mt-3 max-w-prose text-pretty">
+            Left the list {formatDate(removed.date)}. {removed.text}
+          </p>
+        )}
         {(note || summary || yearPage) && (
           <p class="mt-3 max-w-prose text-pretty text-muted-foreground">
             {note ? (

@@ -15,6 +15,7 @@ import { SITE } from "@/consts"
 import Layout from "@/layouts/base.astro"
 import { getHistory, getUpdates, getYears } from "@/lib/movies"
 import { formatDate } from "@/lib/ridgeline"
+import type { LogEntry } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { siGithub, siMdblist, siThemoviedatabase } from "simple-icons"
 import lists from "../../pipeline/lists.json"
@@ -35,22 +36,20 @@ const years = getYears()
 // The latest change to the current list: "added Hoppers, removed Tuner and 2 more"
 const [update] = choice === "current" ? await getUpdates() : []
 const { catalog } = await getHistory()
-const named = (verb: string, ids: number[]) => {
-  const titles = ids.slice(0, 2).map((id) => catalog[id]!.title)
-  const more = ids.length - titles.length
+const named = (verb: string, entries: LogEntry[]) => {
+  const titles = entries.slice(0, 2).map(({ id }) => catalog[id]!.title)
+  const more = entries.length - titles.length
   return (
-    ids.length > 0 &&
+    entries.length > 0 &&
     `${verb} ${more ? `${titles.join(", ")} and ${more} more` : titles.join(" and ")}`
   )
 }
-const changes =
-  update &&
-  [
-    named("added", [...update.added, ...update.returned]),
-    named("removed", [...update.outranked, ...update.agedOut]),
-  ]
-    .filter(Boolean)
-    .join("; ")
+const changes = update?.first
+  ? "the AI curator’s first list"
+  : update &&
+    [named("added", update.added), named("removed", update.removed)]
+      .filter(Boolean)
+      .join("; ")
 const json =
   choice === "current" ? "/best-pictures.json" : `/best-pictures-${choice}.json`
 // The page's lists on MDBList and TMDB, which pnpm sync:lists keeps in step

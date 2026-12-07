@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Best Pictures",
   "short_name": "Movies",
-  "description": "The best movies of the past 12 months, ranked every night by an AI curator.",
+  "description": "The 25 best movies of the past 12 months, picked by an AI curator.",
   "lang": "en",
   "start_url": "/",
   "scope": "/",

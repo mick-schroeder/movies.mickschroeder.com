@@ -1,19 +1,22 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { writeNotes } from "../pipeline/lib/curator.ts"
+import {
+  applyChanges,
+  logChanges,
+  writeNotes,
+} from "../pipeline/lib/curator.ts"
 import * as data from "../pipeline/lib/data.ts"
 import type { Movie } from "../pipeline/lib/types.ts"
-import type { Catalog } from "../src/lib/types.ts"
+import type { LogEntry } from "../src/lib/types.ts"
 import validateList from "../pipeline/lib/validate.ts"
 import config from "../pipeline/config.ts"
 import {
+  byScore,
   checkRatings,
   checkScores,
   hasTraction,
-  pickTop,
   standingScores,
 } from "../pipeline/rank.ts"
-import { listUpdates } from "../src/lib/updates.ts"
 import { listYears, yearList } from "../pipeline/lib/years.ts"
 
 const range = (from: number, to: number, step = 1) =>
@@ -39,7 +42,7 @@ describe("data", () => {
     rankings: [],
     catalog: {},
     scores: {},
-    notes: [],
+    log: [],
   }
 
   it("adds a night and keeps movie details", () => {
@@ -66,16 +69,29 @@ describe("data", () => {
     data.validate(d)
   })
 
-  it("keeps the curator's notes", () => {
-    const notes = [{ id: 1, date: "2026-11-22", text: "See it." }]
-    const d = data.addNight({ ...empty, notes }, "2026-11-23", [movie(1)], {})
-    assert.deepEqual(d.notes, notes)
+  it("keeps the curator's log", () => {
+    const log: LogEntry[] = [
+      { date: "2026-11-22", id: 1, event: "added", text: "See it." },
+    ]
+    const d = data.addNight({ ...empty, log }, "2026-11-23", [movie(1)], {})
+    assert.deepEqual(d.log, log)
     data.validate(d)
   })
 
   it("asks for no notes when every movie has one", async () => {
-    const notes = [{ id: 1, date: "2026-11-22", text: "See it." }]
-    assert.deepEqual(await writeNotes("2026-11-23", [movie(1)], notes), [])
+    const log: LogEntry[] = [
+      { date: "2026-11-22", id: 1, event: "added", text: "See it." },
+    ]
+    assert.deepEqual(await writeNotes(log, [movie(1)]), log)
+  })
+
+  it("starts from this site's latest list, not Steven Lu's", () => {
+    const lu = { ...night("2026-11-22", [1]), source: "stevenlu" as const }
+    assert.deepEqual(data.latestList({ ...empty, rankings: [lu] }), [])
+    assert.deepEqual(
+      data.latestList({ ...empty, rankings: [lu, night("2026-11-23", [2])] }),
+      [2]
+    )
   })
 
   it("replaces the night on a rerun", () => {
@@ -135,42 +151,82 @@ describe("data", () => {
   })
 })
 
-describe("updates", () => {
-  const released = (release_date: string) =>
-    ({ title: "", release_date }) as Catalog[string]
-  const catalog = {
-    1: released("2026-06-01"),
-    2: released("2025-11-26"),
-    3: released("2026-06-01"),
-  }
+describe("curator", () => {
+  const list = range(1, config.LIST_SIZE + 1)
+  const challengers = range(101, 111)
+  const swap = (add: number, remove: number | null, reason = "Better.") => ({
+    add,
+    remove,
+    reason,
+  })
+  const apply = (from: number[], ...changes: ReturnType<typeof swap>[]) =>
+    applyChanges(from, challengers, changes)
 
-  it("logs what came and went, newest first, skipping quiet nights", () => {
-    const nights = [
-      { date: "2026-11-23", ids: [3], source: "stevenlu" as const },
-      { date: "2026-11-25", ids: [1, 2] },
-      { date: "2026-11-26", ids: [1, 2] },
-      { date: "2026-11-27", ids: [3] },
-      { date: "2026-11-28", ids: [3, 1] },
-    ]
-    const none = { added: [], returned: [], outranked: [], agedOut: [] }
-    assert.deepEqual(listUpdates(nights, catalog), [
-      { ...none, date: "2026-11-28", returned: [1] },
-      {
-        ...none,
-        date: "2026-11-27",
-        added: [3],
-        outranked: [1],
-        agedOut: [2],
-      },
-    ])
+  it("leaves the list alone when the curator does", () => {
+    assert.deepEqual([...apply(list).ids], list)
   })
 
-  it("has none before a second night", () => {
-    assert.deepEqual(listUpdates([], catalog), [])
-    assert.deepEqual(
-      listUpdates([{ date: "2026-11-25", ids: [1] }], catalog),
-      []
+  it("swaps a movie and keeps the reason", () => {
+    const { ids, reasons } = apply(list, swap(105, 3))
+    assert.ok(ids.has(105) && !ids.has(3))
+    assert.equal(ids.size, config.LIST_SIZE)
+    assert.deepEqual([...reasons], [[3, "Better."]])
+  })
+
+  it("skips changes that break the rules", () => {
+    const { ids, reasons } = apply(
+      list,
+      swap(999, 1), // not a challenger
+      swap(101, 999), // not on the list
+      swap(102, null), // no open spot
+      swap(103, 2, " "), // no reason
+      swap(104, 3),
+      swap(104, 4), // already added
+      swap(105, 3), // already removed
+      swap(106, 104) // only just added
     )
+    assert.deepEqual([...reasons.keys()], [3])
+    assert.deepEqual([...ids], [...list.filter((id) => id !== 3), 104])
+  })
+
+  it("makes at most three swaps", () => {
+    const changes = [1, 2, 3, 4].map((id) => swap(100 + id, id))
+    assert.deepEqual([...apply(list, ...changes).reasons.keys()], [1, 2, 3])
+  })
+
+  it("fills open spots with the curator's picks, then the best challengers", () => {
+    const { ids, reasons } = apply(list.slice(3), swap(109, null, ""))
+    assert.deepEqual([...ids].slice(-3), [109, 101, 102])
+    assert.equal(ids.size, config.LIST_SIZE)
+    assert.equal(reasons.size, 0)
+  })
+
+  it("logs the whole first list, then only what changes", () => {
+    const entry = (
+      date: string,
+      id: number,
+      event: LogEntry["event"],
+      text: string | null = null
+    ) => ({ date, id, event, text })
+    const first = logChanges([], "2026-12-08", [1, 2], [1, 2], new Map())
+    assert.deepEqual(first, [
+      entry("2026-12-08", 1, "added"),
+      entry("2026-12-08", 2, "added"),
+    ])
+    const quiet = logChanges(first, "2026-12-09", [1, 2], [2, 1], new Map())
+    assert.deepEqual(quiet, first)
+
+    const reasons = new Map([[1, "Better."]])
+    const changed = logChanges(quiet, "2026-12-10", [1, 2], [3, 4], reasons)
+    assert.deepEqual(changed.slice(2), [
+      entry("2026-12-10", 1, "removed", "Better."),
+      entry("2026-12-10", 2, "removed", "Turned a year old."),
+      entry("2026-12-10", 3, "added"),
+      entry("2026-12-10", 4, "added"),
+    ])
+    // A movie that comes back is logged again
+    const back = logChanges(changed, "2026-12-11", [3, 4], [3, 4, 1], reasons)
+    assert.deepEqual(back.slice(6), [entry("2026-12-11", 1, "added")])
   })
 })
 
@@ -208,12 +264,10 @@ describe("standings", () => {
     })
   })
 
-  it("takes the top LIST_SIZE by standing score, best first", () => {
-    const all = movies(range(1, 41))
-    const scores = Object.fromEntries(all.map((m) => [m.id, m.id]))
+  it("ranks scored movies by standing score, best first", () => {
     assert.deepEqual(
-      pickTop(all, scores).ranked.map((m) => m.id),
-      range(40, 40 - config.LIST_SIZE, -1)
+      byScore(movies([1, 2, 3, 4]), { 1: 60, 2: 90, 4: 75 }),
+      movies([2, 4, 1])
     )
   })
 

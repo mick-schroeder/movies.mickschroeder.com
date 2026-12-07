@@ -1,5 +1,6 @@
 import config from "./config.ts"
-import { scoreMovies } from "./lib/anthropic.ts"
+import * as z from "zod"
+import { ask } from "./lib/anthropic.ts"
 import getRatings from "./lib/mdblist.ts"
 import * as tmdb from "./lib/tmdb.ts"
 import type { Movie, Scores } from "./lib/types.ts"
@@ -29,9 +30,15 @@ async function addRatings(movies: Movie[]) {
   for (const movie of movies) Object.assign(movie, ratings[movie.tmdb_id!])
 }
 
-// Every movie released in the last DAYS_BACK days, with details and ratings
-export async function getMovies(): Promise<Movie[]> {
+// Every movie released in the last DAYS_BACK days, with details and ratings.
+// `listed` movies are looked up one by one if the search misses them (its pages can
+// shift while we read them), so a movie only leaves the list by choice or by age.
+export async function getMovies(listed: number[]): Promise<Movie[]> {
   const unique = new Map((await tmdb.getMovies()).map((m) => [m.id, m]))
+  for (const id of listed) {
+    const movie = unique.has(id) ? null : await tmdb.getRecentMovie(id)
+    if (movie) unique.set(id, movie)
+  }
   const movies = [...unique.values()]
   await addTmdbDetails(movies)
   await addRatings(movies)
@@ -100,22 +107,43 @@ const promptData = (movie: Movie) =>
       key,
       movie[key],
     ])
-  ) as { id: number }
+  )
 
 // Only score movies enough people have rated, so the ratings have settled
 export const hasTraction = (movie: Movie) =>
   (movie.vote_count ?? 0) >= config.MIN_VOTES ||
   (movie.imdb_votes ?? 0) >= config.MIN_IMDB_VOTES
 
-// Tonight's standings. `previousScores` is last night's { [tmdb_id]: standing score }.
-// Returns LIST_SIZE full movie objects, best first, and every eligible movie's standing score.
+// Asks the AI model to score every movie 0-100. Returns { [id]: score }.
+// Ids that weren't in the input are dropped.
+async function scoreMovies(movies: Movie[]): Promise<Scores> {
+  const answer = await ask(
+    "rank-movies",
+    z.strictObject({
+      scores: z.array(z.strictObject({ id: z.int(), score: z.int() })),
+    }),
+    movies.map(promptData)
+  )
+  const ids = new Set(movies.map((movie) => movie.id))
+  const scores: Scores = {}
+  for (const { id, score } of answer.scores) {
+    if (ids.has(id)) scores[id] = Math.min(100, Math.max(0, score))
+  }
+  return scores
+}
+
+// Every movie that could be on tonight's list, best first, and the standing scores.
+// `listed` is last night's list, whose movies stay eligible whatever their votes.
+// `previousScores` is last night's { [tmdb_id]: standing score }.
 export async function rankMovies(
   allMovies: Movie[],
-  previousScores: Scores = {}
+  listed: number[],
+  previousScores: Scores
 ) {
   // best-pictures.json requires an imdb_id (consumers match on it), so skip movies without one.
   const movies = allMovies.filter(
-    (movie) => movie.imdb_id && hasTraction(movie)
+    (movie) =>
+      movie.imdb_id && (hasTraction(movie) || listed.includes(movie.id))
   )
   console.log({
     candidates: allMovies.length,
@@ -131,9 +159,10 @@ export async function rankMovies(
   }
 
   checkRatings(movies)
-  const tonight = await scoreMovies(movies.map(promptData))
+  const tonight = await scoreMovies(movies)
   checkScores(movies, tonight)
-  return pickTop(movies, standingScores(movies, tonight, previousScores))
+  const scores = standingScores(movies, tonight, previousScores)
+  return { ranked: byScore(movies, scores), scores }
 }
 
 // Throws if most movies came back with no ratings (an MDBList outage that didn't
@@ -161,12 +190,12 @@ export function checkScores(movies: { id: number }[], tonight: Scores) {
   }
 }
 
-// The LIST_SIZE movies with the highest standing scores. Movies with no score are left out,
-// so if the AI scored too few, the size check in build.ts fails the run.
-export function pickTop<T extends { id: number }>(movies: T[], scores: Scores) {
-  const ranked = movies
+// Movies by standing score, best first. Movies with no score are left out, so if the
+// AI scored too few, the size check in build.ts fails the run.
+export const byScore = <T extends { id: number }>(
+  movies: T[],
+  scores: Scores
+) =>
+  movies
     .filter((movie) => scores[movie.id] != null)
     .toSorted((a, b) => scores[b.id]! - scores[a.id]!)
-    .slice(0, config.LIST_SIZE)
-  return { ranked, scores }
-}
