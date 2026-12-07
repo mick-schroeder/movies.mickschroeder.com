@@ -5,7 +5,14 @@ import { join } from "node:path"
 import { FIRST_YEAR, SITE } from "@/consts"
 import { moviePath } from "@/lib/links"
 import { RUNOUT_DAYS, type Ridge, ridges, yearSpan } from "@/lib/ridgeline"
-import type { Catalog, CatalogMovie, ListMovie, RankDay } from "@/lib/types"
+import type {
+  Catalog,
+  CatalogMovie,
+  ListMovie,
+  Note,
+  RankDay,
+} from "@/lib/types"
+import { listUpdates } from "@/lib/updates"
 
 /** A published file, or null if neither public/ nor the live site has it. */
 async function load<T>(name: string): Promise<T | null> {
@@ -43,6 +50,17 @@ export function getHistory() {
   }))
   return history
 }
+
+let notes: Promise<Note[]> | undefined
+/** The AI curator's notes, oldest first (empty before the first). */
+export function getNotes(): Promise<Note[]> {
+  notes ??= load<Note[]>("data/notes.json").then((list) => list ?? [])
+  return notes
+}
+
+/** Every night the list changed, newest first. */
+export const getUpdates = () =>
+  getHistory().then(({ rankings, catalog }) => listUpdates(rankings, catalog))
 
 const spans = new Map<string, Promise<SpanRidges>>()
 export interface SpanRidges {
@@ -85,12 +103,14 @@ export function getYears(): number[] {
 /** A year's list (best-pictures-YYYY.json), best first, as its page lists it. */
 export async function getYearList(year: number) {
   const list = (await load<ListMovie[]>(`best-pictures-${year}.json`)) ?? []
+  const notes = new Map((await getNotes()).map(({ id, text }) => [id, text]))
   return list.map((movie) => ({
     id: movie.tmdb_id,
     title: movie.title,
     poster_url: movie.poster_url ?? null,
     genres: movie.genres,
     href: moviePath({ id: movie.tmdb_id, title: movie.title }),
+    note: notes.get(movie.tmdb_id) ?? null,
   }))
 }
 

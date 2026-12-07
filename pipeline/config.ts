@@ -1,4 +1,4 @@
-import { LIST_SIZE } from "../src/consts.ts"
+import { DAYS_BACK, LIST_SIZE } from "../src/consts.ts"
 
 // Set from the environment (.env locally, secrets/variables in GitHub Actions).
 // Empty values (e.g. an unset GitHub Actions variable) fall back to the defaults.
@@ -19,7 +19,7 @@ export default {
   ANTHROPIC_EFFORT: "medium",
 
   // Rolling window: movies released (TMDB release date) in the last this many days
-  DAYS_BACK: 365,
+  DAYS_BACK,
 
   // TMDB search: only movies with at least this many votes and this average (0-10).
   // Kept low: TMDB's counts lag far behind IMDb's for some movies.

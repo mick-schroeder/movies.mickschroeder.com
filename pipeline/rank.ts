@@ -4,7 +4,7 @@ import getRatings from "./lib/mdblist.ts"
 import * as tmdb from "./lib/tmdb.ts"
 import type { Movie, Scores } from "./lib/types.ts"
 
-async function addTmdbDetails(movies: Movie[]) {
+export async function addTmdbDetails(movies: Movie[]) {
   for (const movie of movies) {
     const details = await tmdb.getMovie(movie.id)
     Object.assign(movie, {
@@ -13,6 +13,12 @@ async function addTmdbDetails(movies: Movie[]) {
       revenue: details.revenue === 0 ? null : details.revenue,
       genres: tmdb.genreSlugs(details),
       runtime: details.runtime || null,
+      overview: details.overview || null,
+      directors: tmdb.directors(details),
+      top_actors: details.credits.cast.slice(0, 3).map(({ name }) => name),
+      production_companies: details.production_companies.map(
+        ({ name }) => name
+      ),
       trailer_url: tmdb.trailerUrl(details),
     })
   }

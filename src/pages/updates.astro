@@ -1,0 +1,88 @@
+---
+// The list's update log: what came and went each night, with the AI curator's
+// note on each new movie
+import { MovieList } from "@/components/movie-list"
+import { SiteTitle } from "@/components/site/site-title"
+import { Marker, MarkerContent } from "@/components/ui/marker"
+import { SITE } from "@/consts"
+import Layout from "@/layouts/base.astro"
+import { moviePath } from "@/lib/links"
+import { getHistory, getNotes, getUpdates } from "@/lib/movies"
+import { formatDate } from "@/lib/ridgeline"
+import { genreLabel } from "@/lib/utils"
+
+const { catalog } = await getHistory()
+const notes = new Map((await getNotes()).map(({ id, text }) => [id, text]))
+const updates = await getUpdates()
+
+const item = (id: number) => {
+  const { title, poster_url, genres } = catalog[id]!
+  return {
+    id: String(id),
+    title,
+    poster_url,
+    href: moviePath({ id, title }),
+    badge: null,
+    genres: genreLabel(genres, 2),
+    note: notes.get(id) ?? null,
+  }
+}
+const description = "What joined the list, what left, and why."
+---
+
+<Layout title={`Updates · ${SITE.title}`} {description}>
+  <div class="px-4 pb-6 sm:px-6">
+    <SiteTitle owner={null} title="Updates" {description} />
+    <p class="mt-4 max-w-3xl text-muted-foreground">
+      Notes are written by the AI curator from ratings, credits and synopses. It
+      hasn’t seen the movies.{" "}
+      <a href="/about/#how" class="underline hover:no-underline">
+        How it works
+      </a>
+    </p>
+  </div>
+
+  <div class="flex max-w-3xl flex-col gap-12 px-4 pt-6 pb-6 sm:px-6">
+    {updates.length === 0 && <p>No changes yet.</p>}
+    {updates.map(({ date, added, returned, outranked, agedOut }) => (
+      <section aria-label={formatDate(date)} class="flex flex-col gap-6">
+        <Marker variant="separator">
+          <MarkerContent>
+            <time datetime={date}>{formatDate(date)}</time>
+          </MarkerContent>
+        </Marker>
+        {added.length > 0 && (
+          <>
+            <p class="text-muted-foreground">Added</p>
+            <MovieList movies={added.map(item)} label="Added" />
+          </>
+        )}
+        <dl class="flex flex-col gap-2">
+          {[
+            { label: "Returned", ids: returned },
+            { label: "Removed, outranked", ids: outranked },
+            { label: "Removed, over a year old", ids: agedOut },
+          ]
+            .filter(({ ids }) => ids.length > 0)
+            .map(({ label, ids }) => (
+              <div class="sm:flex sm:gap-4">
+                <dt class="w-52 shrink-0 text-muted-foreground">{label}</dt>
+                <dd>
+                  {ids.map(item).map(({ title, href }, i) => (
+                    <>
+                      {i > 0 && ", "}
+                      <a
+                        href={href}
+                        class="underline-offset-4 hover:underline"
+                        set:text={title}
+                      />
+                    </>
+                  ))}
+                </dd>
+              </div>
+            ))}
+        </dl>
+      </section>
+    ))}
+  </div>
+</Layout>

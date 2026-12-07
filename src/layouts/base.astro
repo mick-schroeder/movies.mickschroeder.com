@@ -12,10 +12,12 @@ import { ClientRouter } from "astro:transitions"
 import "@/styles/global.css"
 
 type Props = Omit<HeadProps, "siteName" | "image"> & {
+  /** The social card, if not the site's own. */
+  image?: string
   /** Leave the header's site title out, when the page shows it large itself. */
   hideTitle?: boolean
 }
-const { hideTitle = false, ...head } = Astro.props
+const { hideTitle = false, image = "/og-card.png", ...head } = Astro.props
 const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
   dateStyle: "long",
   timeZone: "UTC",
@@ -24,7 +26,7 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
 
 <html lang="en">
   <head>
-    <BaseHead {...head} siteName={SITE.title} image="/og-card.png" />
+    <BaseHead {...head} siteName={SITE.title} image={image} />
     <ClientRouter />
   </head>
   <body class="antialiased">
@@ -42,6 +44,7 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
           <ul class="flex gap-4 text-sm text-muted-foreground">
             {[
               { name: "By year", href: "/year/" },
+              { name: "Updates", href: "/updates/" },
               { name: "About", href: "/about/" },
               { name: "Help", href: "/help/" },
             ].map(({ name, href }) => (

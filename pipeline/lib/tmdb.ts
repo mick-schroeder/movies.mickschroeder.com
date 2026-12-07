@@ -23,10 +23,16 @@ export interface TmdbDetails {
   poster_path: string | null
   backdrop_path: string | null
   release_date?: string
+  overview: string
   revenue: number
+  production_companies: { name: string }[]
   runtime: number | null
   genres: { id: number; name: string }[]
   videos: { results: TmdbVideo[] }
+  credits: {
+    cast: { name: string }[]
+    crew: { name: string; job: string }[]
+  }
 }
 
 interface TmdbVideo {
@@ -86,6 +92,12 @@ export function trailerUrl(details: TmdbDetails) {
   return best ? `https://www.youtube.com/watch?v=${best.key}` : null
 }
 
+/** The movie's directors, usually one. */
+export const directors = (details: TmdbDetails) =>
+  details.credits.crew
+    .filter((person) => person.job === "Director")
+    .map((person) => person.name)
+
 const formatMovie = (movie: TmdbMovie): Movie => ({
   id: movie.id,
   title: movie.title,
@@ -128,7 +140,7 @@ export async function getMovies(): Promise<Movie[]> {
 
 export function getMovie(id: number) {
   return request<TmdbDetails>(`/movie/${id}`, {
-    append_to_response: "videos",
+    append_to_response: "videos,credits",
   })
 }
 

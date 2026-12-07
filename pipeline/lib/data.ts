@@ -3,6 +3,8 @@ import type {
   Catalog,
   CatalogMovie,
   ListMovie,
+  MovieRatings,
+  Note,
   RankDay,
   Scores,
 } from "../../src/lib/types.ts"
@@ -15,12 +17,14 @@ export interface Data {
   rankings: RankDay[]
   catalog: Catalog
   scores: Scores
+  notes: Note[]
 }
 
 export const FILES = {
   rankings: "data/rankings.json",
   catalog: "data/movies.json",
   scores: "data/scores.json",
+  notes: "data/notes.json",
 } as const
 
 /** A night's public list: best-pictures-YYYYMMDD.json, like Steven Lu's movies-YYYYMMDD.json. */
@@ -37,14 +41,16 @@ async function download<T>(path: string): Promise<T | null> {
 
 // Downloads the data from the live site. If it isn't there, returns null when
 // `allowMissing` is set and throws otherwise, so a bad download can't replace
-// the history with nothing.
+// the history with nothing. The notes may be missing: they began after the rest.
 export async function load({ allowMissing = false } = {}) {
-  const [rankings, catalog, scores] = await Promise.all([
+  const [rankings, catalog, scores, notes] = await Promise.all([
     download<RankDay[]>(FILES.rankings),
     download<Catalog>(FILES.catalog),
     download<Scores>(FILES.scores),
+    download<Note[]>(FILES.notes),
   ])
-  if (rankings && catalog && scores) return { rankings, catalog, scores }
+  if (rankings && catalog && scores)
+    return { rankings, catalog, scores, notes: notes ?? [] }
   if (allowMissing && !rankings) return null
   throw new Error(
     `${config.SITE_URL}/data/ is missing a file (first run? use --new-history)`
@@ -69,6 +75,7 @@ export function addNight(
     rankings: rankings.toSorted((a, b) => a.date.localeCompare(b.date)),
     catalog,
     scores,
+    notes: data.notes,
   }
 }
 
@@ -77,6 +84,15 @@ export function catalogMovie(movie: Movie): CatalogMovie {
   const { title, imdb_id, poster_url, release_date, links } = movie
   const { backdrop_url = null, genres = [], runtime = null } = movie
   const { trailer_url = null } = movie
+  const ratings: MovieRatings = Object.fromEntries(
+    Object.entries({
+      imdb: movie.imdb_rating,
+      letterboxd: movie.letterboxd_rating,
+      rt_critics: movie.rt_score,
+      rt_audience: movie.rt_audience_score,
+      metacritic: movie.metacritic_score,
+    }).filter(([, value]) => value != null)
+  )
   return {
     title,
     imdb_id: imdb_id!,
@@ -87,6 +103,7 @@ export function catalogMovie(movie: Movie): CatalogMovie {
     runtime,
     trailer_url,
     ...(links && Object.keys(links).length && { links }),
+    ...(Object.keys(ratings).length && { ratings }),
   }
 }
 
@@ -124,9 +141,21 @@ const schema = z.object({
           metacritic: z.url().optional(),
         })
         .optional(),
+      ratings: z
+        .object({
+          imdb: z.number().min(0).max(10).optional(),
+          letterboxd: z.number().min(0).max(10).optional(),
+          rt_critics: z.number().min(0).max(100).optional(),
+          rt_audience: z.number().min(0).max(100).optional(),
+          metacritic: z.number().min(0).max(100).optional(),
+        })
+        .optional(),
     })
   ),
   scores: z.record(z.string(), z.number()),
+  notes: z.array(
+    z.object({ id: z.int(), date: z.iso.date(), text: z.string().min(1) })
+  ),
 })
 
 // Throws if the data isn't safe to publish

@@ -2,7 +2,7 @@
 //   best-pictures.json            tonight's standings (Steven Lu's format)
 //   best-pictures-YYYYMMDD.json   each night's list, rewritten nightly from data/rankings.json
 //   best-pictures-YYYY.json       each year's best movies, rewritten nightly (the year pages)
-//   data/*.json                   the rankings, movie details and scores carried to tomorrow
+//   data/*.json                   the rankings, movie details, scores and notes carried to tomorrow
 //
 // Everything is checked before anything is written, so a bad run
 // leaves no output and the live site keeps yesterday's files.
@@ -13,6 +13,7 @@
 //                                    from Steven Lu's nightly lists (first run only)
 import { mkdirSync, writeFileSync } from "node:fs"
 import config from "./config.ts"
+import { writeNotes } from "./lib/curator.ts"
 import * as data from "./lib/data.ts"
 import validateList from "./lib/validate.ts"
 import { backfill } from "./lib/stevenlu.ts"
@@ -26,12 +27,26 @@ const today = new Date().toISOString().slice(0, 10)
 const newHistory = process.argv.includes("--new-history")
 const saved = await data.load({ allowMissing: newHistory })
 const backfilled = saved ? null : await backfill(today)
-const previous: data.Data = saved ?? { ...backfilled!, scores: {} }
+const previous: data.Data = saved ?? {
+  ...backfilled!,
+  scores: {},
+  notes: [],
+}
 console.log({ history_nights: previous.rankings.length })
 
 const movies = await getMovies()
 const { ranked, scores } = await rankMovies(movies, previous.scores)
 const updated = data.addNight(previous, today, ranked, scores)
+
+// The curator's notes on tonight's new movies. The lists don't need them, so if
+// this fails they still go out, and the movies get their notes tomorrow.
+try {
+  const added = await writeNotes(today, ranked, updated.notes)
+  updated.notes = [...updated.notes, ...added]
+  console.log({ new_notes: added.length })
+} catch (error) {
+  console.warn("No new notes tonight:", error)
+}
 data.validate(updated)
 
 // Every night's list: each deploy replaces all the files, so none are kept from before
@@ -68,6 +83,7 @@ mkdirSync(new URL("data/", OUTPUT_DIR), { recursive: true })
 write(data.FILES.rankings, updated.rankings)
 write(data.FILES.catalog, updated.catalog)
 write(data.FILES.scores, updated.scores)
+write(data.FILES.notes, updated.notes)
 for (const { name, list } of [...lists, ...years]) write(name, list)
 write("best-pictures.json", tonight)
 

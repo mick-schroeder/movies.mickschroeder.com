@@ -9,6 +9,7 @@
 //   data/rankings.json   every night's tmdb ids, best first (RankDay[])
 //   data/movies.json     details of every movie that has been in the standings (Catalog)
 //   data/scores.json     the latest standing scores the pipeline smooths from (Scores)
+//   data/notes.json      the AI curator's note on each movie, oldest first (Note[])
 
 /** One movie in the best-pictures*.json files. Don't change it. */
 export interface ListMovie {
@@ -33,6 +34,19 @@ export interface MovieLinks {
   metacritic?: string
 }
 
+/** A movie's ratings the last night it was ranked (from MDBList); those it has. */
+export interface MovieRatings {
+  /** Out of 10. */
+  imdb?: number
+  /** Out of 10, as MDBList gives it; Letterboxd itself shows it out of 5. */
+  letterboxd?: number
+  /** The percentage of critics, and of the audience, who liked it. */
+  rt_critics?: number
+  rt_audience?: number
+  /** Out of 100. */
+  metacritic?: number
+}
+
 /** One movie in data/movies.json. */
 export interface CatalogMovie {
   title: string
@@ -48,10 +62,21 @@ export interface CatalogMovie {
   /** A YouTube trailer. */
   trailer_url: string | null
   links?: MovieLinks
+  /** Missing on movies last ranked before these were kept. */
+  ratings?: MovieRatings
 }
 
 /** data/movies.json, by tmdb id. */
 export type Catalog = Record<string, CatalogMovie>
+
+/** One note in data/notes.json: why a movie is on the list, written once when it
+ * joins. */
+export interface Note {
+  /** The movie's tmdb id. */
+  id: number
+  date: string // YYYY-MM-DD
+  text: string
+}
 
 /** data/scores.json: { [tmdb_id]: standing score } after the latest night. A movie
  * that left the pool keeps its last score, its final verdict. */

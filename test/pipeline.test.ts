@@ -1,7 +1,9 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
+import { writeNotes } from "../pipeline/lib/curator.ts"
 import * as data from "../pipeline/lib/data.ts"
 import type { Movie } from "../pipeline/lib/types.ts"
+import type { Catalog } from "../src/lib/types.ts"
 import validateList from "../pipeline/lib/validate.ts"
 import config from "../pipeline/config.ts"
 import {
@@ -11,6 +13,7 @@ import {
   pickTop,
   standingScores,
 } from "../pipeline/rank.ts"
+import { listUpdates } from "../src/lib/updates.ts"
 import { listYears, yearList } from "../pipeline/lib/years.ts"
 
 const range = (from: number, to: number, step = 1) =>
@@ -32,7 +35,12 @@ describe("data", () => {
     trailer_url: null,
   })
   const night = (date: string, ids: number[]) => ({ date, ids })
-  const empty: data.Data = { rankings: [], catalog: {}, scores: {} }
+  const empty: data.Data = {
+    rankings: [],
+    catalog: {},
+    scores: {},
+    notes: [],
+  }
 
   it("adds a night and keeps movie details", () => {
     let d = data.addNight(empty, "2026-11-22", [movie(1), movie(2)], {
@@ -48,6 +56,26 @@ describe("data", () => {
     assert.deepEqual(Object.keys(d.catalog), ["1", "2", "3"])
     assert.deepEqual(d.scores, { 2: 75, 3: 60 })
     data.validate(d)
+  })
+
+  it("keeps the ratings a movie has", () => {
+    const rated = { ...movie(1), imdb_rating: 8.3, metacritic_score: null }
+    const d = data.addNight(empty, "2026-11-23", [rated, movie(2)], {})
+    assert.deepEqual(d.catalog[1]?.ratings, { imdb: 8.3 })
+    assert.equal(d.catalog[2]?.ratings, undefined)
+    data.validate(d)
+  })
+
+  it("keeps the curator's notes", () => {
+    const notes = [{ id: 1, date: "2026-11-22", text: "See it." }]
+    const d = data.addNight({ ...empty, notes }, "2026-11-23", [movie(1)], {})
+    assert.deepEqual(d.notes, notes)
+    data.validate(d)
+  })
+
+  it("asks for no notes when every movie has one", async () => {
+    const notes = [{ id: 1, date: "2026-11-22", text: "See it." }]
+    assert.deepEqual(await writeNotes("2026-11-23", [movie(1)], notes), [])
   })
 
   it("replaces the night on a rerun", () => {
@@ -103,6 +131,45 @@ describe("data", () => {
     assert.throws(
       () => data.validate(bad({ scores: { 1: "high" as unknown as number } })),
       /scores/
+    )
+  })
+})
+
+describe("updates", () => {
+  const released = (release_date: string) =>
+    ({ title: "", release_date }) as Catalog[string]
+  const catalog = {
+    1: released("2026-06-01"),
+    2: released("2025-11-26"),
+    3: released("2026-06-01"),
+  }
+
+  it("logs what came and went, newest first, skipping quiet nights", () => {
+    const nights = [
+      { date: "2026-11-23", ids: [3], source: "stevenlu" as const },
+      { date: "2026-11-25", ids: [1, 2] },
+      { date: "2026-11-26", ids: [1, 2] },
+      { date: "2026-11-27", ids: [3] },
+      { date: "2026-11-28", ids: [3, 1] },
+    ]
+    const none = { added: [], returned: [], outranked: [], agedOut: [] }
+    assert.deepEqual(listUpdates(nights, catalog), [
+      { ...none, date: "2026-11-28", returned: [1] },
+      {
+        ...none,
+        date: "2026-11-27",
+        added: [3],
+        outranked: [1],
+        agedOut: [2],
+      },
+    ])
+  })
+
+  it("has none before a second night", () => {
+    assert.deepEqual(listUpdates([], catalog), [])
+    assert.deepEqual(
+      listUpdates([{ date: "2026-11-25", ids: [1] }], catalog),
+      []
     )
   })
 })

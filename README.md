@@ -1,6 +1,6 @@
 # Best Pictures
 
-The best movies of the past 12 months, ranked every night by an AI critic.
+The best movies of the past 12 months, ranked every night by an AI curator.
 
 This started as a fork of [sjlu/popular-movies](https://github.com/sjlu/popular-movies)
 by Steven Lu. `best-pictures.json` keeps **the same JSON format**, so anything that read the
@@ -49,8 +49,9 @@ The site keeps its own working data under `data/`. It isn't a contract and may c
 | File                 | Contents                                                                                                                            |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `data/rankings.json` | Every night's TMDB ids, best first, oldest night first; Steven Lu's nights have `"source": "stevenlu"`                              |
-| `data/movies.json`   | Every movie that has been in the standings, by TMDB id: title, IMDb id, poster, release date, genres, runtime, trailer              |
+| `data/movies.json`   | Every movie that has been in the standings, by TMDB id: title, IMDb id, poster, release date, genres, runtime, trailer, ratings     |
 | `data/scores.json`   | Each movie's standing score after the latest night, which tomorrow's ranking starts from; a movie that left the pool keeps its last |
+| `data/notes.json`    | The AI curator's note on each movie, oldest first, written once when it joins the standings                                         |
 
 ## How it works
 
@@ -70,8 +71,9 @@ public/     static files copied as-is (llms.txt, robots.txt, and the latest data
    - Rank - Each movie's standing score becomes 25% tonight's score and 75% last night's
      standing (`SMOOTHING` in `pipeline/config.ts`); a new movie starts at its first score. The top 25
      are tonight's standings.
+   - Notes - The AI writes a short note on each movie that has none yet ([`curator-notes.md`](pipeline/prompts/curator-notes.md)). The scoring never sees them, and if this step fails the lists still go out.
    - Write - Checks everything, then writes `best-pictures.json`, every night's `best-pictures-YYYYMMDD.json`, every `best-pictures-YYYY.json` and `data/` to `public/`.
-2. `pnpm build` builds the site into `dist/`: the current standings (`/`), a page for each year (`/year/{year}/`) and one listing them (`/year/`), an about page with the JSON feeds (`/about/`), and a page for
+2. `pnpm build` builds the site into `dist/`: the current standings (`/`), a page for each year (`/year/{year}/`) and one listing them (`/year/`), a log of what joined and left (`/updates/`), an about page with the JSON feeds (`/about/`), and a page for
    every movie that has been in the standings (`/title/{tmdb_id}-{title}/`): its year as a short joyplot of the movies that joined around it, its own ridge in bold
    and its release, first, best and latest nights pinned on it, plus links to TMDB, IMDb, Letterboxd, MDBList, Rotten Tomatoes, Metacritic and Trakt.
    Without `public/best-pictures.json` (local dev, CI) it uses the live file instead.
