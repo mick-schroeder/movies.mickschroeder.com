@@ -1,5 +1,6 @@
 ---
 // <head> contents shared by every page: meta, social cards, structured data.
+// The data's "<" is escaped, so no movie's title can close its script tag.
 import { Font } from "astro:assets"
 export interface Props {
   title: string
@@ -10,9 +11,18 @@ export interface Props {
   image: string
   /** Structured data (schema.org) for this page. */
   jsonLd?: Record<string, unknown>[]
+  /** Not a real page (404): keep it out of search. */
+  noindex?: boolean
 }
 
-const { title, description, siteName, image, jsonLd = [] } = Astro.props
+const {
+  title,
+  description,
+  siteName,
+  image,
+  jsonLd = [],
+  noindex = false,
+} = Astro.props
 const canonical = new URL(Astro.url.pathname, Astro.site)
 ---
 
@@ -20,7 +30,11 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title}</title>
 <meta name="description" content={description} />
-<link rel="canonical" href={canonical} />
+{noindex ? (
+  <meta name="robots" content="noindex" />
+) : (
+  <link rel="canonical" href={canonical} />
+)}
 <!-- Not preloaded: only devices without Helvetica download it -->
 <Font cssVariable="--font-inter-tight" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -42,6 +56,9 @@ const canonical = new URL(Astro.url.pathname, Astro.site)
   <script
     is:inline
     type="application/ld+json"
-    set:html={JSON.stringify({ "@context": "https://schema.org", ...data })}
+    set:html={JSON.stringify({
+      "@context": "https://schema.org",
+      ...data,
+    }).replace(/</g, "\\u003c")}
   />
 ))}

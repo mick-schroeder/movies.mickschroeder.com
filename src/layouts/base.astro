@@ -28,6 +28,12 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
     <ClientRouter />
   </head>
   <body class="antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+    >
+      Skip to content
+    </a>
     <!-- App-like: the page fills one screen, with the footer below it -->
     <div class="flex min-h-svh flex-col">
       <SiteBar current={Astro.site?.origin} />
@@ -54,7 +60,7 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
           </ul>
         </nav>
       </SiteHeader>
-      <main class="flex flex-1 flex-col">
+      <main id="main-content" class="flex flex-1 flex-col">
         <slot />
       </main>
     </div>
@@ -62,7 +68,7 @@ const firstOwnNight = FIRST_OWN_NIGHT.toLocaleDateString("en-US", {
       <SiteFooter
         current={Astro.site?.origin}
         code={SITE.code}
-        className="mt-16 text-sm"
+        className="mt-16"
       >
         <div class="flex flex-col gap-2">
           <p class="flex items-center gap-2">

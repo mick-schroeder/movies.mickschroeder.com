@@ -92,7 +92,12 @@
   html {
     @apply font-sans;
   }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
 }
+
 /* A movie's backdrop (a wide still from TMDB, or its poster when it has none)
    behind the page, black and white and faint, fixed at the
    window's top right and fading out to the left and down: the highlighted

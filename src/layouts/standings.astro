@@ -2,6 +2,8 @@
 // A standings page: the current standings (/) or one year's (/year/2024/).
 // The same hero, the list as chart or posters, and the list as structured data.
 import BrandIcon from "@/components/brand-icon.astro"
+import { OWNER } from "@/components/site/network"
+import { SiteTitle } from "@/components/site/site-title"
 import {
   type Choice,
   type ListedMovie,
@@ -34,6 +36,22 @@ const json =
 const followLists = lists[json.slice(1) as keyof typeof lists]
 
 const jsonLd = [
+  // The site's name in search results, which Google reads from the home page
+  ...(choice === "current"
+    ? [
+        {
+          "@type": "WebSite",
+          name: SITE.title,
+          alternateName: "Mick Schroeder's Best Pictures",
+          url: `${SITE.url}/`,
+          publisher: {
+            "@type": "Organization",
+            name: OWNER.name,
+            url: OWNER.url,
+          },
+        },
+      ]
+    : []),
   {
     "@type": "ItemList",
     name: listName,
@@ -51,17 +69,11 @@ const jsonLd = [
 
 <Layout {title} {description} {jsonLd} hideTitle>
   <section class="relative overflow-hidden pb-6">
-    <div class="px-4 pt-8 sm:px-6 sm:pt-12">
-      <h1 class="font-heading text-[clamp(3.25rem,13vw,11rem)] leading-[0.82] font-extrabold tracking-[-0.055em]">
-        <span class="mb-[0.3em] block text-[clamp(1.5rem,4vw,3.25rem)] leading-none font-bold tracking-[-0.03em]">
-          Mick Schroeder’s
-        </span>{" "}
-        {SITE.title}
-        {choice !== "current" && ` ${choice}`}
-      </h1>
-      <p class="mt-4 text-xl font-medium text-balance text-muted-foreground sm:text-2xl">
-        {description}
-      </p>
+    <div class="px-4 sm:px-6">
+      <SiteTitle
+        title={choice === "current" ? SITE.title : `${SITE.title} ${choice}`}
+        description={description}
+      />
       <!-- The page's own list file; /about/#feeds has them all -->
       <div class="mt-6 flex flex-wrap gap-2">
         <a href={json} class={cn(buttonVariants({ variant: "outline" }))}>
